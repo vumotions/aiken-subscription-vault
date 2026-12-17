@@ -35,9 +35,28 @@ export default function ProviderPage() {
       <VaultHeader current="Provider" searchEntries={searchEntries} />
       <main className="lx-shell">
         <section className="lx-section">
-          <div className="lx-stack" style={{ marginBottom: "var(--lx-s-6)" }}>
+          <div
+            style={{
+              position: "relative",
+              overflow: "hidden",
+              borderRadius: "var(--lx-r-stage)",
+              background:
+                "radial-gradient(130% 150% at 50% -30%, color-mix(in srgb, var(--lx-periwinkle) 10%, transparent), transparent 56%), radial-gradient(90% 120% at 100% -10%, color-mix(in srgb, var(--lx-silver-1) 8%, transparent), transparent 50%), var(--lx-surface-1)",
+              boxShadow: "inset 0 1px 0 rgb(255 255 255 / 6%), inset 0 0 0 1px var(--lx-line-soft)",
+              padding: "clamp(1.25rem, 1rem + 2vw, 2.25rem)",
+              marginBottom: "var(--lx-s-6)",
+            }}
+          >
             <span className="lx-eyebrow">Provider</span>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "var(--lx-s-4)" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-end",
+                gap: "var(--lx-s-4)",
+                marginTop: "var(--lx-s-2)",
+              }}
+            >
               <h1 className="lx-h1">Dashboard</h1>
               <LxButton variant="primary">Batch Collect ({due.length})</LxButton>
             </div>

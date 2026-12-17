@@ -1,24 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWallet, useWalletList } from "@meshsdk/react";
+import { SlidingThumb } from "@/shared/ui/motion/sliding-thumb";
 
-/** Curated Cardano wallet catalogue. The dropdown always lists these; whether
- *  each is installed is decided at runtime against the CIP-30 wallet list. */
+/** Curated Cardano wallet catalogue. The dropdown always lists these; install
+ *  state is resolved at runtime against the CIP-30 wallet list. `icon` points at
+ *  a bundled brand mark; `tint` is the fallback chip colour when no art ships. */
 const KNOWN_WALLETS = [
-  { key: "eternl", label: "Eternl", install: "https://eternl.io/" },
-  { key: "lace", label: "Lace", install: "https://www.lace.io/" },
-  { key: "nami", label: "Nami", install: "https://namiwallet.io/" },
-  { key: "vespr", label: "Vespr", install: "https://vespr.xyz/" },
-  { key: "typhoncip30", label: "Typhon", install: "https://typhonwallet.io/" },
-  { key: "gerowallet", label: "Gero", install: "https://gerowallet.io/" },
-  { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/" },
+  { key: "eternl", label: "Eternl", install: "https://eternl.io/", tint: "#2f8f7d" },
+  { key: "lace", label: "Lace", install: "https://www.lace.io/", icon: "/wallets/lace.png" },
+  { key: "nami", label: "Nami", install: "https://namiwallet.io/", icon: "/wallets/nami.svg" },
+  { key: "vespr", label: "Vespr", install: "https://vespr.xyz/", icon: "/wallets/vespr.png" },
+  { key: "typhoncip30", label: "Typhon", install: "https://typhonwallet.io/", icon: "/wallets/typhon.svg" },
+  { key: "gerowallet", label: "Gero", install: "https://gerowallet.io/", tint: "#e84393" },
+  { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/", tint: "#2b57d8" },
 ] as const;
 
 export function WalletConnect() {
   const installed = useWalletList();
   const { connected, name, connecting, connect, disconnect } = useWallet();
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Close on outside pointer or Escape — standard popover UX.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   if (connected) {
     const w = installed.find((x) => x.name === name);
@@ -35,18 +55,21 @@ export function WalletConnect() {
     );
   }
 
-  // Merge the catalogue with the installed set (so install status shows per row).
   const rows = KNOWN_WALLETS.map((k) => {
     const found = installed.find(
       (w) => w.name === k.key || w.name.toLowerCase() === k.label.toLowerCase(),
     );
-    return { ...k, found };
+    // Installed wallet's own icon wins; else the bundled brand art.
+    const art = found?.icon ?? ("icon" in k ? k.icon : undefined);
+    return { ...k, found, art };
   });
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={rootRef} style={{ position: "relative" }}>
       <button
         className="lx-btn lx-btn--glass"
+        aria-haspopup="menu"
+        aria-expanded={open}
         data-pending={connecting ? "true" : "false"}
         onClick={() => setOpen((o) => !o)}
       >
@@ -55,97 +78,124 @@ export function WalletConnect() {
 
       {open && !connecting ? (
         <div
-          className="lx-glass"
+          role="menu"
           style={{
             position: "absolute",
             top: "calc(100% + 10px)",
             right: 0,
-            width: 268,
+            width: 280,
             padding: "var(--lx-s-2)",
             borderRadius: "var(--lx-r-panel)",
+            // Solid, not translucent — the dropdown must not let the page bleed through.
+            background: "linear-gradient(180deg, rgb(26 26 28 / 98%), rgb(18 18 20 / 98%))",
+            border: "1px solid var(--lx-line)",
+            boxShadow: "var(--lx-glass-ring), 0 28px 64px -24px rgb(0 0 0 / 78%)",
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",
             display: "grid",
-            gap: 2,
-            zIndex: 60,
+            gap: 4,
+            zIndex: 80,
           }}
         >
           <div
             className="lx-cap"
-            style={{ padding: "var(--lx-s-2) var(--lx-s-3) var(--lx-s-1)", color: "var(--lx-ink-muted)" }}
+            style={{ padding: "6px 10px 2px", color: "var(--lx-ink-muted)", letterSpacing: "0.02em" }}
           >
             Connect a wallet
           </div>
-          {rows.map((r) => {
-            const common = {
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "var(--lx-r-control)",
-              fontSize: "0.9375rem",
-              textAlign: "left" as const,
-            };
-            const iconBox = (
-              <span
-                aria-hidden
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 8,
-                  display: "grid",
-                  placeItems: "center",
-                  overflow: "hidden",
-                  background: "rgb(255 255 255 / 7%)",
-                  boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 6%)",
-                  flex: "0 0 auto",
-                }}
-              >
-                {r.found?.icon ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={r.found.icon} alt="" width={30} height={30} />
-                ) : (
-                  <span style={{ fontSize: 14, fontWeight: 600, color: "var(--lx-ink-secondary)" }}>
-                    {r.label[0]}
-                  </span>
-                )}
-              </span>
-            );
 
-            return r.found ? (
-              <button
-                key={r.key}
-                onClick={() => {
-                  connect(r.found!.name);
-                  setOpen(false);
-                }}
-                style={{ ...common, background: "transparent", border: 0, color: "var(--lx-ink)", cursor: "pointer" }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "rgb(255 255 255 / 6%)")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                {iconBox}
-                <span style={{ flex: 1 }}>{r.label}</span>
-                <span className="lx-cap" style={{ color: "var(--lx-success)" }}>
+          <style>{`.wc-thumb{position:absolute;top:0;left:0;border-radius:10px;background:rgb(255 255 255 / 7%);box-shadow:inset 0 0 0 1px rgb(255 255 255 / 6%);pointer-events:none;z-index:0;}`}</style>
+          <div
+            ref={listRef}
+            style={{ position: "relative", display: "grid", gap: 2 }}
+            onMouseLeave={() => setHovered(null)}
+          >
+            <SlidingThumb containerRef={listRef} activeSelector='[data-active="true"]' className="wc-thumb" />
+            {rows.map((r, i) => {
+              const common = {
+                display: "flex",
+                alignItems: "center",
+                gap: 11,
+                width: "100%",
+                padding: "9px 10px",
+                borderRadius: 10,
+                fontSize: "0.9375rem",
+                fontWeight: 500,
+                textAlign: "left" as const,
+                position: "relative" as const,
+                zIndex: 1,
+              };
+              const iconBox = (
+                <span
+                  aria-hidden
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 9,
+                    display: "grid",
+                    placeItems: "center",
+                    overflow: "hidden",
+                    flex: "0 0 auto",
+                    background: r.art
+                      ? "rgb(255 255 255 / 6%)"
+                      : `linear-gradient(145deg, ${r.tint}, color-mix(in srgb, ${r.tint} 55%, #000))`,
+                    boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 8%)",
+                  }}
+                >
+                  {r.art ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.art} alt="" width={30} height={30} style={{ objectFit: "contain" }} />
+                  ) : (
+                    <span style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{r.label[0]}</span>
+                  )}
+                </span>
+              );
+              const statusDetected = (
+                <span className="lx-cap" style={{ color: "var(--lx-success)", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: 999, background: "var(--lx-success)" }} />
                   Detected
                 </span>
-              </button>
-            ) : (
-              <a
-                key={r.key}
-                href={r.install}
-                target="_blank"
-                rel="noreferrer"
-                style={{ ...common, color: "var(--lx-ink-muted)", textDecoration: "none" }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "rgb(255 255 255 / 4%)")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                {iconBox}
-                <span style={{ flex: 1 }}>{r.label}</span>
-                <span className="lx-cap" style={{ color: "var(--lx-ink-faint)" }}>
-                  Install ↗
-                </span>
-              </a>
-            );
-          })}
+              );
+              const statusInstall = (
+                <span className="lx-cap" style={{ color: "var(--lx-ink-faint)" }}>Install ↗</span>
+              );
+
+              return r.found ? (
+                <button
+                  key={r.key}
+                  role="menuitem"
+                  data-active={hovered === i ? "true" : undefined}
+                  onMouseEnter={() => setHovered(i)}
+                  onFocus={() => setHovered(i)}
+                  onClick={() => {
+                    connect(r.found!.name);
+                    setOpen(false);
+                  }}
+                  style={{ ...common, background: "transparent", border: 0, color: "var(--lx-ink)", cursor: "pointer" }}
+                >
+                  {iconBox}
+                  <span style={{ flex: 1 }}>{r.label}</span>
+                  {statusDetected}
+                </button>
+              ) : (
+                <a
+                  key={r.key}
+                  role="menuitem"
+                  href={r.install}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-active={hovered === i ? "true" : undefined}
+                  onMouseEnter={() => setHovered(i)}
+                  onFocus={() => setHovered(i)}
+                  style={{ ...common, color: "var(--lx-ink-secondary)", textDecoration: "none" }}
+                >
+                  {iconBox}
+                  <span style={{ flex: 1 }}>{r.label}</span>
+                  {statusInstall}
+                </a>
+              );
+            })}
+          </div>
         </div>
       ) : null}
     </div>

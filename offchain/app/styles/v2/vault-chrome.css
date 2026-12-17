@@ -232,6 +232,27 @@
   padding-bottom: 0.08em;
 }
 
+/* Size the 3D wordmark to fill the footer like the reference's oversized mark.
+   The three.js canvas overlays the 2D SVG at this same size. */
+.site-footer__wordmark .lx-wordmark-3d {
+  width: 100%;
+  display: block;
+}
+
+.site-footer__wordmark .lx-wordmark-stage,
+.site-footer__wordmark .lx-wordmark-3d__word {
+  width: 100%;
+  display: block;
+}
+
+.site-footer__wordmark .lx-wordmark {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* Flat fallback (shown until the 3D canvas mounts): a subtle silver face. */
+  color: color-mix(in srgb, var(--lx-ink) 16%, transparent);
+}
+
 @media (width <= 48rem) {
   .site-footer__top {
     grid-template-columns: minmax(0, 1fr);
