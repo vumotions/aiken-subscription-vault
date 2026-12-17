@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "./styles/v2/tokens.css";
+@import "./styles/v2/primitives.css";
+@import "./styles/v2/chrome.css";
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--lx-bg);
+  color: var(--lx-ink);
+  font-family: var(--lx-font-body);
+  font-size: var(--lx-fs-body);
+  line-height: var(--lx-lh-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--lx-accent-wash-strong);
+  color: var(--lx-ink);
+}

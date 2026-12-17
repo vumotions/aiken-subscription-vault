@@ -1,0 +1,1229 @@
+/* ============================================================
+   AWE WEB — v2 PRIMITIVES
+
+   Structural classes for the v2 language. Prefix `lx-`.
+   Rules enforced here:
+     - Hover changes colour, border or background. It never moves a card.
+     - Wide content scrolls inside its own masked container; the body never
+       scrolls horizontally.
+     - A button keeps its label width while pending; the icon swaps, not the text.
+     - Transform/opacity motion belongs to the spring layer, not to CSS.
+   ============================================================ */
+
+/* ---- Reset ------------------------------------------------------------
+   The v2 layer must stand on its own: it is loaded on routes that do not pull
+   Tailwind's preflight, and `width: 100%` plus padding silently overflows the
+   viewport under the default content-box. Matches preflight so the two can be
+   loaded together without a conflict. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* ---- Scrollbar ---------------------------------------------------------
+   Default OS chrome is the one thing on an otherwise fully-designed page that
+   gives away the instant someone drags it. Alphas (14%/26% idle/hover) are
+   the reference's own values; Firefox gets the same two stops through
+   scrollbar-color since it has no pseudo-element to style. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 16%) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 14%);
+  border-radius: var(--lx-r-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 26%);
+}
+
+/* .lx-paper inverts the alpha the same way every other primitive does. */
+.lx-paper {
+  scrollbar-color: rgb(18 18 18 / 16%) transparent;
+}
+
+.lx-paper::-webkit-scrollbar-thumb {
+  background: rgb(18 18 18 / 14%);
+}
+
+.lx-paper::-webkit-scrollbar-thumb:hover {
+  background: rgb(18 18 18 / 26%);
+}
+
+/* ---- Page frame ------------------------------------------------------- */
+.lx-shell {
+  width: 100%;
+  max-width: var(--lx-page-max);
+  margin-inline: auto;
+  padding-inline: var(--lx-page-gutter);
+}
+
+.lx-section {
+  padding-block: var(--lx-section-gap);
+}
+
+.lx-section + .lx-section {
+  padding-block-start: 0;
+}
+
+/* Two columns, 5:8. The default for a section that pairs words with a visual:
+   the narrow side holds the heading and the wide side the proof. */
+.lx-split {
+  display: grid;
+  grid-template-columns: var(--lx-split-cols);
+  gap: var(--lx-split-gap);
+  align-items: start;
+}
+
+/* 3:4, for when the left column carries real copy rather than a heading. */
+.lx-split--alt {
+  grid-template-columns: var(--lx-split-alt);
+}
+
+/* 1:1. Reserved for comparisons — two things of equal standing, side by side.
+   Using it for a heading-plus-visual is what makes a page look templated. */
+.lx-split--even {
+  grid-template-columns: var(--lx-split-even);
+}
+
+/* Card grids. Three or four across, one gap value, and they collapse by
+   min-width rather than by breakpoint so a long locale cannot force a crush. */
+.lx-cards {
+  display: grid;
+  gap: var(--lx-grid-gap);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.lx-cards--4 {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+/* Text measures as utilities, so a max-width is never typed inline. */
+.lx-measure-xs {
+  max-width: var(--lx-measure-xs);
+}
+
+.lx-measure-sm {
+  max-width: var(--lx-measure-sm);
+}
+
+.lx-measure-md {
+  max-width: var(--lx-measure-md);
+}
+
+.lx-measure-lg {
+  max-width: var(--lx-measure-lg);
+}
+
+.lx-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lx-s-4);
+}
+
+/* ---- Type ------------------------------------------------------------- */
+.lx-eyebrow {
+  font-family: var(--lx-font-display);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lx-s-2);
+  color: var(--lx-ink-muted);
+  font-size: var(--lx-fs-cap);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.lx-display {
+  font-family: var(--lx-font-display);
+  font-size: var(--lx-fs-display);
+  font-weight: 600;
+  line-height: var(--lx-lh-tight);
+  letter-spacing: var(--lx-ls-display);
+  color: var(--lx-ink);
+  text-wrap: balance;
+}
+
+.lx-h1 {
+  font-family: var(--lx-font-display);
+  font-size: var(--lx-fs-h1);
+  font-weight: 600;
+  line-height: var(--lx-lh-head);
+  letter-spacing: var(--lx-ls-head);
+  color: var(--lx-ink);
+  text-wrap: balance;
+}
+
+.lx-h2 {
+  font-family: var(--lx-font-display);
+  font-size: var(--lx-fs-h2);
+  font-weight: 600;
+  line-height: var(--lx-lh-head);
+  letter-spacing: var(--lx-ls-head);
+  color: var(--lx-ink);
+  text-wrap: balance;
+}
+
+.lx-h3 {
+  font-family: var(--lx-font-display);
+  font-size: var(--lx-fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--lx-ink);
+}
+
+.lx-lead {
+  font-size: var(--lx-fs-lead);
+  line-height: 1.55;
+  color: var(--lx-ink-secondary);
+  text-wrap: pretty;
+  max-width: 44ch;
+}
+
+.lx-body {
+  font-size: var(--lx-fs-body);
+  line-height: var(--lx-lh-body);
+  color: var(--lx-ink-secondary);
+  text-wrap: pretty;
+}
+
+.lx-cap {
+  font-size: var(--lx-fs-cap);
+  line-height: 1.5;
+  color: var(--lx-ink-muted);
+}
+
+/* ---- Surfaces --------------------------------------------------------- */
+.lx-card {
+  background: var(--lx-surface-1);
+  border: 1px solid var(--lx-line-soft);
+  border-radius: var(--lx-r-card);
+  padding: var(--lx-s-5);
+  transition:
+    border-color var(--lx-t-base) var(--lx-ease),
+    background-color var(--lx-t-base) var(--lx-ease);
+}
+
+.lx-card:hover {
+  border-color: var(--lx-line-hover);
+}
+
+/* A card hosting a border glow needs a stacking context and its own content
+   above the ring. The border itself goes — the glow is the border. */
+.lx-card--glow {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+}
+
+.lx-card--glow > *:not(.lx-border-glow) {
+  position: relative;
+  z-index: 1;
+}
+
+.lx-panel {
+  background: var(--lx-surface-2);
+  border-radius: var(--lx-r-panel);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+  padding: var(--lx-s-4);
+}
+
+/* A recessed well. Used behind a demo, a code sample or a metric row. */
+.lx-well {
+  background: var(--lx-surface-stage);
+  border-radius: var(--lx-r-card-lg);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+}
+
+/* Glass. On a light ground the ring does most of the work — the blur alone
+   reads as a smudge without a defined edge. */
+.lx-glass {
+  background: var(--lx-glass-tint);
+  backdrop-filter: var(--lx-glass-blur);
+  -webkit-backdrop-filter: var(--lx-glass-blur);
+  border-radius: var(--lx-r-floating);
+  box-shadow: var(--lx-glass-ring), var(--lx-glass-shadow);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .lx-glass {
+    background: var(--lx-surface-2);
+  }
+}
+
+/* ---- Controls --------------------------------------------------------- */
+@property --lx-press {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.lx-btn {
+  font-family: var(--lx-font-display);
+  --lx-btn-h: 2.75rem;
+  /* Every variant can host a masked ring (primary) or a clipped sheen band —
+     both need a stacking context of their own so they never fight a sibling
+     button's layers, and a positioned ancestor so an absolutely-positioned
+     overlay sizes to the control rather than the nearest scroll container. */
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lx-s-2);
+  min-height: var(--lx-btn-h);
+  padding-inline: var(--lx-s-5);
+  border: 1px solid transparent;
+  /* Without this a <button> keeps the UA's ButtonFace, which is light — it
+     passes unnoticed on paper and is glaring on the dark ground. */
+  background: transparent;
+  color: var(--lx-ink);
+  border-radius: var(--lx-r-pill);
+  font-size: var(--lx-fs-body);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  /* Driven straight off the spring, like the box-shadow layers below — a
+     transition here would double-ease on top of the spring's own curve. */
+  transform: scale(calc(1 - var(--lx-press, 0) * 0.03));
+  transition:
+    background-color var(--lx-t-fast) var(--lx-ease),
+    border-color var(--lx-t-fast) var(--lx-ease),
+    color var(--lx-t-fast) var(--lx-ease);
+}
+
+/* The label (and the spinner) must out-rank the ring, ripple and sheen
+   layers below in paint order: a positioned overlay with z-index:auto/0
+   paints after a button's own non-positioned text regardless of source
+   order, so without this the sheen band would wipe across the label. */
+.lx-btn__label,
+.lx-spinner {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Control depth ----------------------------------------------------
+   A control is lit from inside, not shaded from outside. Three layers do it,
+   and the order matters:
+
+     1. a hairline white bevel on the top edge, where the light lands;
+     2. a warm glow rising from the bottom edge inwards — this is the body of
+        the light, and the only layer that moves;
+     3. a cool glow from one side, so the two edges are not the same colour.
+        A control lit by a single white source reads as plastic.
+
+   Layer 2's offset and blur are computed from --lx-hover, which <HoverSpring>
+   drives from 0 to 1 on a spring. Nothing here transitions: the geometry is
+   recalculated every frame from one spring-driven number, so the light swells
+   out of the control and settles rather than crossfading between two states. */
+@property --lx-hover {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.lx-btn--primary {
+  background: var(--lx-accent);
+  color: var(--lx-accent-ink);
+  box-shadow:
+    inset 0 1px 1px 0 rgb(255 255 255 / 30%),
+    inset 0 calc(-16px - var(--lx-hover, 0) * 8px) calc(28px + var(--lx-hover, 0) * 30px) -16px
+      var(--lx-accent-glow),
+    inset 18px 0 32px -20px var(--lx-accent-2-ring),
+    0 calc(2px + var(--lx-hover, 0) * 4px) calc(14px + var(--lx-hover, 0) * 16px) -8px
+      color-mix(in srgb, var(--lx-accent) calc(30% + var(--lx-hover, 0) * 30%), transparent);
+}
+
+/* ---- Primary CTA idle ring ---------------------------------------------
+   The reference's every primary button carries a faint four-colour conic
+   ring that never stops turning, which is what makes ours look inert next to
+   it: `--lx-hover` only ever answers a pointer.
+
+   The angle animates, not the element — same reasoning as the pending sweep
+   above. A pill rotated by its own transform swings its corners outside the
+   box; animating a registered custom property instead keeps the gradient
+   turning in place while the mask (the same content-box/border-box xor used
+   by the border glow and the pending sweep) carves it down to a hairline. */
+@property --lx-ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.lx-btn--primary::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Their four stops are accent-2/accent-warm/cream/blue; we have no cream on
+     this ground, so periwinkle stands in as the fourth — flagged in the
+     surface-gap report for a design call if the exact cycle ever matters. */
+  background: conic-gradient(
+    from var(--lx-ring-angle),
+    var(--lx-accent-2),
+    var(--lx-accent),
+    var(--lx-accent-hover),
+    var(--lx-periwinkle),
+    var(--lx-accent-2)
+  );
+  /* A held press dims the ring rather than hiding it — the control still
+     reads as "alive" mid-click, it just yields the foreground to the halo
+     below. */
+  opacity: calc(1 - var(--lx-press, 0) * 0.65);
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: lx-ring-spin 6s linear infinite;
+}
+
+@keyframes lx-ring-spin {
+  to {
+    --lx-ring-angle: 360deg;
+  }
+}
+
+/* The press ripple: a halo that spreads and softens on pointer-down, then
+   collapses back to a tight, brighter rim on release — the release is the
+   "ripple", read backwards. Pending already owns this element's ::after for
+   its own sweep, so this is scoped off while pending rather than fighting it
+   for the same pseudo-element slot. */
+.lx-btn--primary:not([data-pending="true"])::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 calc(var(--lx-press, 0) * 9px) var(--lx-accent-glow),
+    0 0 calc(8px + var(--lx-press, 0) * 18px) var(--lx-accent-glow);
+  /* Driven by the press, not inverted by it. Inverted, a button sitting
+     untouched is the one glowing hardest, which lit every resting primary on
+     the page — the footer's Subscribe most visibly. */
+  opacity: calc(var(--lx-press, 0) * 0.9);
+}
+
+.lx-btn--secondary {
+  background: var(--lx-surface-2);
+  border-color: transparent;
+  color: var(--lx-ink);
+  box-shadow:
+    inset 0 1px 1px 0 rgb(255 255 255 / 14%),
+    inset 0 0 0 1px var(--lx-line-soft),
+    inset 0 calc(-12px - var(--lx-hover, 0) * 6px) calc(24px + var(--lx-hover, 0) * 22px) -16px
+      rgb(255 255 255 / 22%);
+}
+
+.lx-btn--ghost {
+  color: var(--lx-ink-secondary);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--lx-line) calc(var(--lx-hover, 0) * 100%), transparent);
+}
+
+.lx-btn--ghost:hover {
+  color: var(--lx-ink);
+}
+
+/* Glass control for use over imagery or a stage. */
+.lx-btn--glass {
+  background: var(--lx-glass-tint);
+  backdrop-filter: var(--lx-glass-blur);
+  -webkit-backdrop-filter: var(--lx-glass-blur);
+  color: var(--lx-ink);
+  box-shadow:
+    inset 0 1px 1px 0 rgb(255 255 255 / 20%),
+    var(--lx-glass-ring),
+    inset 0 calc(-14px - var(--lx-hover, 0) * 8px) calc(26px + var(--lx-hover, 0) * 26px) -16px
+      var(--lx-accent-glow);
+}
+
+/* A round icon control: solid white top edge, dark bottom edge, outer halo —
+   the reference's own recipe, and the smallest piece of the system where the
+   light direction is legible. */
+.lx-btn--icon {
+  width: 2.75rem;
+  padding-inline: 0;
+  background: var(--lx-surface-2);
+  color: var(--lx-ink);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 95%),
+    inset 0 -1px rgb(0 0 0 / 8%),
+    0 4px calc(14px + var(--lx-hover, 0) * 10px) -8px
+      rgb(255 255 255 / calc(34% + var(--lx-hover, 0) * 20%));
+}
+
+/* On paper the same three layers invert: the bevel stays white but the glow
+   must darken, because adding light to white does nothing. */
+.lx-paper .lx-btn--secondary {
+  background: var(--lx-surface-1);
+  box-shadow:
+    var(--lx-bevel),
+    inset 0 0 0 1px var(--lx-line-soft),
+    0 calc(1px + var(--lx-hover, 0) * 3px) calc(6px + var(--lx-hover, 0) * 14px) -4px
+      color-mix(in srgb, var(--lx-shadow-tint) calc(20% + var(--lx-hover, 0) * 25%), transparent);
+}
+
+.lx-paper .lx-btn--primary {
+  box-shadow:
+    inset 0 1px 1px 0 rgb(255 255 255 / 40%),
+    0 calc(2px + var(--lx-hover, 0) * 4px) calc(12px + var(--lx-hover, 0) * 16px) -6px
+      color-mix(in srgb, var(--lx-accent) calc(34% + var(--lx-hover, 0) * 26%), transparent);
+}
+
+/* Pending state swaps the icon, never the label — the width must not jump. */
+.lx-btn[data-pending="true"] {
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+/* A link cannot carry the spring itself without motion wrapping the anchor, so
+   the shell holds the property and the anchor inherits it. display:contents
+   keeps the shell out of the layout entirely. */
+.lx-btn-shell {
+  display: contents;
+}
+
+/* Two thirds of the label's size, so it reads as an annotation on the control
+   rather than as a second element competing with the text. */
+.lx-spinner {
+  width: 0.78em;
+  height: 0.78em;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1.5px solid currentcolor;
+  border-top-color: transparent;
+  opacity: 0.85;
+  animation: lx-spin 0.7s linear infinite;
+}
+
+@keyframes lx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lx-s-2);
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--lx-r-pill);
+  background: var(--lx-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--lx-accent-ring);
+  color: var(--lx-ink);
+  font-size: var(--lx-fs-cap);
+  font-weight: 500;
+}
+
+.lx-pill--neutral {
+  background: var(--lx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+  color: var(--lx-ink-secondary);
+}
+
+/* ---- Sheen sweep -------------------------------------------------------
+   A soft diagonal band of light translated across a control. Reusable on any
+   surface that sets `position: relative; overflow: hidden` and feeds it
+   `--lx-hover`/`--lx-sheen` — the primary button below is the first adopter,
+   driving both off the one spring it already has (the sweep is meant to play
+   out and fade as the control is entered, which is exactly that spring's own
+   shape).
+
+   The host, not just the band, must stay out of the way of real content: an
+   absolutely-positioned layer with z-index 0 still paints after a button's
+   non-positioned text in source order, so the label needs z-index of its own
+   (see `.lx-btn__label` above) or the sweep wipes straight over it. */
+.lx-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.lx-sheen::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in srgb, var(--lx-ink) 16%, transparent) 50%,
+    transparent 100%
+  );
+  transform: translateX(calc(-100% + var(--lx-sheen, 0) * 330%));
+  opacity: calc(var(--lx-hover, 0) * (1 - var(--lx-sheen, 0) * 0.6));
+}
+
+/* ---- Masked scroller -------------------------------------------------- */
+/* Wide rows fade at both edges instead of being cut, and keep the body from
+   ever scrolling sideways. */
+.lx-scroller {
+  display: flex;
+  gap: var(--lx-s-4);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: none;
+  /* Bleed to the page gutter, never past it — a bleed sized to the fade is
+     wider than the gutter on small screens and puts a scrollbar on the body. */
+  padding-inline: var(--lx-page-gutter);
+  margin-inline: calc(var(--lx-page-gutter) * -1);
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--lx-fade),
+    #000 calc(100% - var(--lx-fade)),
+    transparent 100%
+  );
+}
+
+.lx-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.lx-scroller > * {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+
+/* Vertical variant for a tall list inside a panel. */
+.lx-fade-y {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--lx-fade),
+    #000 calc(100% - var(--lx-fade)),
+    transparent 100%
+  );
+}
+
+/* ---- Stage ------------------------------------------------------------
+   A bounded container whose contents are sized in cqw, so the whole mock
+   scales with its slot instead of needing breakpoints. Every child here must
+   use the --lx-st-* tokens, not rem. */
+.lx-stage {
+  container-type: inline-size;
+  position: relative;
+  background: var(--lx-surface-stage);
+  border-radius: var(--lx-r-stage);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+  padding: 4cqw;
+  overflow: hidden;
+}
+
+.lx-stage-window {
+  --lx-st-fs-title: 2.6cqw;
+  --lx-st-fs-body: 2.1cqw;
+  --lx-st-fs-cap: 1.8cqw;
+  --lx-st-pad: 3cqw;
+  --lx-st-gap: 2cqw;
+  --lx-st-radius: 2.2cqw;
+  background: var(--lx-surface-1);
+  border-radius: var(--lx-st-radius);
+  box-shadow:
+    inset 0 0 0 1px var(--lx-line-soft),
+    0 3cqw 6cqw -3cqw rgb(18 18 18 / 18%);
+  overflow: hidden;
+}
+
+.lx-stage-chrome {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 1.8cqw var(--lx-st-pad);
+  border-bottom: 1px solid var(--lx-line-soft);
+  background: var(--lx-surface-2);
+}
+
+.lx-stage-dot {
+  width: 1.1cqw;
+  height: 1.1cqw;
+  border-radius: 50%;
+  background: var(--lx-line-hover);
+}
+
+.lx-stage-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lx-st-gap);
+  padding: var(--lx-st-pad);
+}
+
+.lx-stage-title {
+  font-family: var(--lx-font-display);
+  font-size: var(--lx-st-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lx-ink);
+  line-height: 1.2;
+}
+
+.lx-stage-text {
+  font-size: var(--lx-st-fs-body);
+  line-height: 1.5;
+  color: var(--lx-ink-secondary);
+}
+
+.lx-stage-cap {
+  font-size: var(--lx-st-fs-cap);
+  color: var(--lx-ink-muted);
+}
+
+.lx-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+}
+
+.lx-stage-bar {
+  height: 1.8cqw;
+  flex: 1;
+  border-radius: var(--lx-r-pill);
+  background: var(--lx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+}
+
+.lx-stage-bar[data-fill="accent"] {
+  background: var(--lx-accent-wash-strong);
+  box-shadow: inset 0 0 0 1px var(--lx-accent-ring);
+}
+
+.lx-stage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.4cqw 2.6cqw;
+  border-radius: var(--lx-r-pill);
+  background: var(--lx-accent);
+  color: var(--lx-accent-ink);
+  font-size: var(--lx-st-fs-cap);
+  font-weight: 500;
+}
+
+/* ---- Hairline divider ------------------------------------------------- */
+.lx-rule {
+  height: 1px;
+  background: var(--lx-line-soft);
+  border: 0;
+}
+
+/* ---- Focus ------------------------------------------------------------ */
+.lx-focus:focus-visible,
+.lx-btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--lx-accent-2);
+  outline-offset: 2px;
+  border-radius: var(--lx-r-control);
+}
+
+/* ---- Reduced motion ---------------------------------------------------
+   The spring layer short-circuits in JS; this is the backstop for anything
+   that still animates in CSS. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   ANIMATED COLOUR ON A LIGHT GROUND
+
+   The reference system is dark, and its colour glows because every field is a
+   stack of radial gradients composited with `screen` / `overlay` / `soft-light`
+   — modes that ADD light. Put the same stack on white and it washes out to a
+   grey stain, because there is no darkness left to add to.
+
+   The light translation is to subtract instead of add:
+     - compose with `multiply`, so overlapping colour deepens rather than
+       blanches, and white areas stay untouched;
+     - carry colour at low alpha but full saturation — on white, chroma reads
+       long before lightness does;
+     - never animate the colour itself. The layers move (transform only, on the
+       GPU); the hue stays put. That is what the reference does too, with four
+       counter-rotating layers at 29s / 43s / 61s / 127s.
+
+   A surface picks two hues through --lx-tone-a / --lx-tone-b. They are
+   registered below so a spring can interpolate them, which is how a section
+   changes its whole colour identity without a repaint of its content.
+   ============================================================ */
+
+@property --lx-tone-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e0703f;
+}
+
+@property --lx-tone-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #4f6fe8;
+}
+
+/* The field itself. Place it behind content; it never receives pointer events. */
+.lx-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Screen adds light. On a dark ground there is darkness to add to, which is
+     the whole reason this composites as a glow rather than as a scrim. Inside
+     .lx-paper it flips to multiply. */
+  mix-blend-mode: screen;
+}
+
+.lx-aurora__layer {
+  position: absolute;
+  /* Oversized and centred so a rotation never sweeps an empty corner into view. */
+  inset: -40%;
+  will-change: transform;
+}
+
+.lx-aurora__layer--a {
+  background: radial-gradient(
+    closest-side circle at 32% 38%,
+    color-mix(in srgb, var(--lx-tone-a) 70%, transparent) 0%,
+    transparent 100%
+  );
+  animation: lx-orbit 61s linear infinite;
+}
+
+.lx-aurora__layer--b {
+  background: radial-gradient(
+    closest-side circle at 68% 30%,
+    color-mix(in srgb, var(--lx-tone-b) 62%, transparent) 0%,
+    transparent 100%
+  );
+  animation: lx-orbit 43s linear infinite reverse;
+}
+
+.lx-aurora__layer--c {
+  background: radial-gradient(
+    closest-side circle at 50% 78%,
+    color-mix(in srgb, var(--lx-tone-a) 45%, transparent) 0%,
+    transparent 100%
+  );
+  animation: lx-orbit 29s linear infinite;
+}
+
+/* Counter-rotating at prime-ish periods so the composition never visibly
+   repeats. Rotation only — no colour, size or filter animation. */
+@keyframes lx-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A band that carries the field. Content must sit in its own stacking context
+   above the blend, or multiply would darken the text as well. */
+.lx-tinted {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--lx-surface-1);
+  border-radius: var(--lx-r-stage);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+}
+
+.lx-tinted > *:not(.lx-aurora) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hairline ring in the surface's own tone. On light this is what keeps a
+   tinted panel from looking like a bruise — the edge states the colour, the
+   fill only suggests it. */
+.lx-toned-ring {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lx-tone-a) 24%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-aurora__layer {
+    animation: none;
+  }
+}
+
+/* ---- Grain ------------------------------------------------------------
+   Lay over a surface, never over text. Multiply keeps the noise from lifting
+   the ground; at this opacity it is felt rather than seen. */
+.lx-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: var(--lx-grain);
+  background-repeat: repeat;
+  opacity: var(--lx-grain-opacity);
+  mix-blend-mode: overlay;
+}
+
+/* ---- Raised card ------------------------------------------------------
+   The tinted shadow plus the bevel. Hover deepens the shadow and nothing
+   moves — a card that lifts on hover is the one thing this system never does. */
+.lx-card--raised {
+  border: 0;
+  background: var(--lx-surface-1);
+  box-shadow:
+    var(--lx-bevel),
+    inset 0 0 0 1px var(--lx-line-soft),
+    var(--lx-sh-tinted-2);
+  transition: box-shadow var(--lx-t-base) var(--lx-ease);
+}
+
+.lx-card--raised:hover {
+  box-shadow:
+    var(--lx-bevel),
+    inset 0 0 0 1px var(--lx-line),
+    var(--lx-sh-tinted-3);
+}
+
+/* ---- Paper island -----------------------------------------------------
+   A light surface inside the dark page. It redeclares the ground, ink, line,
+   wash and shadow tokens, so every primitive nested inside behaves as a light
+   design without a single component needing to know which theme it is in.
+
+   It exists for one concrete reason: AWE's product proof is screenshots of
+   Shopify admin and storefront UI, which are white. Dropped onto the dark
+   ground each one becomes a glaring rectangle that pulls the eye off the copy.
+   Inside paper they sit in their native environment.
+
+   Documentation pages run entirely inside .lx-paper. */
+.lx-paper {
+  --lx-bg: #fbfbfa;
+  --lx-surface-1: #ffffff;
+  --lx-surface-2: #f4f4f3;
+  --lx-surface-stage: #efeeec;
+  --lx-ink: #121212;
+  --lx-ink-secondary: #4a4a4a;
+  --lx-ink-muted: #6e6e6e;
+  --lx-ink-faint: #8a8a8a;
+  --lx-line-soft: rgb(18 18 18 / 7%);
+  --lx-line: rgb(18 18 18 / 12%);
+  --lx-line-hover: rgb(18 18 18 / 22%);
+  --lx-accent: #e0703f;
+  --lx-accent-hover: #c9602f;
+  --lx-accent-ink: #ffffff;
+  --lx-accent-2: #4f6fe8;
+  /* A light ground cannot carry the dark scale; these are roughly a third. */
+  --lx-accent-wash: color-mix(in srgb, var(--lx-accent) 9%, transparent);
+  --lx-accent-wash-strong: color-mix(in srgb, var(--lx-accent) 14%, transparent);
+  --lx-accent-ring: color-mix(in srgb, var(--lx-accent) 26%, transparent);
+  --lx-accent-glow: color-mix(in srgb, var(--lx-accent) 22%, transparent);
+  --lx-glass-tint: rgb(255 255 255 / 72%);
+  --lx-glass-ring: inset 0 0 0 1px rgb(18 18 18 / 7%);
+  --lx-glass-shadow: 0 24px 56px -28px rgb(18 18 18 / 22%), 0 8px 20px -14px rgb(18 18 18 / 12%);
+  --lx-bevel: inset 0 1px 0 rgb(255 255 255 / 90%);
+  --lx-shadow-tint: color-mix(in srgb, var(--lx-accent) 22%, #121212);
+  --lx-sh-1: 0 1px 2px rgb(18 18 18 / 5%);
+  --lx-sh-2: 0 4px 12px -2px rgb(18 18 18 / 8%), 0 2px 4px -2px rgb(18 18 18 / 4%);
+  --lx-sh-3: 0 28px 64px -24px rgb(18 18 18 / 20%);
+  --lx-sh-tinted-2:
+    0 2px 4px -2px color-mix(in srgb, var(--lx-shadow-tint) 10%, transparent),
+    0 8px 24px -8px color-mix(in srgb, var(--lx-shadow-tint) 14%, transparent);
+  --lx-sh-tinted-3:
+    0 4px 8px -4px color-mix(in srgb, var(--lx-shadow-tint) 12%, transparent),
+    0 32px 64px -24px color-mix(in srgb, var(--lx-shadow-tint) 22%, transparent);
+  --lx-grain-opacity: 0.045;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--lx-bg);
+  color: var(--lx-ink);
+  border-radius: var(--lx-r-stage);
+}
+
+.lx-paper > *:not(.lx-aurora):not(.lx-grain) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Subtraction, not addition: on white there is no darkness left to add to. */
+.lx-paper .lx-aurora {
+  mix-blend-mode: multiply;
+}
+
+.lx-paper .lx-aurora__layer--a {
+  background: radial-gradient(
+    closest-side circle at 32% 38%,
+    color-mix(in srgb, var(--lx-tone-a) 34%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.lx-paper .lx-aurora__layer--b {
+  background: radial-gradient(
+    closest-side circle at 68% 30%,
+    color-mix(in srgb, var(--lx-tone-b) 30%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.lx-paper .lx-aurora__layer--c {
+  background: radial-gradient(
+    closest-side circle at 50% 78%,
+    color-mix(in srgb, var(--lx-tone-a) 22%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.lx-paper .lx-grain {
+  mix-blend-mode: multiply;
+}
+
+/* ---- Pointer spotlight ------------------------------------------------
+   The wash that tracks the cursor inside a tilting card. Kept in the accent
+   hue and very weak: on white, a light-coloured spotlight is invisible and a
+   dark one looks like a smudge, so this tints rather than illuminates. */
+.lx-spot {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--lx-spot-strength, 0);
+  background: radial-gradient(
+    22rem circle at var(--lx-spot-x, 50%) var(--lx-spot-y, 50%),
+    color-mix(in srgb, var(--lx-accent) 13%, transparent) 0%,
+    transparent 72%
+  );
+  transition: opacity var(--lx-t-base) var(--lx-ease);
+}
+
+/* A tilting card owns a stacking context so the spotlight stays behind text. */
+.lx-tilt {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: var(--lx-surface-1);
+  border-radius: var(--lx-r-card);
+  padding: var(--lx-s-5);
+  will-change: transform;
+}
+
+.lx-tilt > *:not(.lx-spot) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Border glow ------------------------------------------------------
+   A hairline ring that lights where the pointer is. The ring is carved out of
+   a full-size overlay by masking it twice — once clipped to the content box,
+   once to the border box — and compositing the two with xor, which erases
+   everything except the padding. Whatever is painted inside then shows only
+   along the edge.
+
+   The blob inside is several times the card's width. A small one reads as a
+   dot chasing the cursor; a large one lights a long arc of the edge and falls
+   off slowly, which is what makes it look like a surface catching light. */
+.lx-border-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  opacity: 0;
+  transition: opacity var(--lx-t-base) var(--lx-ease);
+  border-radius: inherit;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.lx-border-glow[data-lit="true"] {
+  opacity: 1;
+}
+
+/* A keyboard user never fires the pointerenter/leave pair that sets
+   data-lit, so without this the ring that lights for a mouse never lights
+   for Tab — the reference gates its own ring the same way. */
+.lx-card--glow:has(:focus-visible) > .lx-border-glow,
+.lx-tilt:has(:focus-visible) > .lx-border-glow {
+  opacity: 1;
+}
+
+.lx-border-glow__blob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  margin: -50% 0 0 -50%;
+  background: radial-gradient(
+    circle,
+    var(--lx-accent) 0%,
+    var(--lx-accent) 5%,
+    color-mix(in srgb, var(--lx-accent) 70%, transparent) 16%,
+    color-mix(in srgb, var(--lx-accent) 22%, transparent) 34%,
+    transparent 58%
+  );
+}
+
+/* Nothing here takes the pointer: the orbit is time-driven, and the card
+   underneath needs its own hover and clicks. */
+.lx-border-glow,
+.lx-border-glow__blob {
+  pointer-events: none;
+}
+
+/* ---- Orbit field ------------------------------------------------------
+   Four hairline rings turning at 29, 43, 61 and 127 seconds, alternating
+   direction. Near-primes, so the pattern never visibly repeats. */
+.lx-orbit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* The outer ring is wider than its host; without this the rings count as
+     page overflow even though the host clips them visually. */
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.lx-orbit__ring {
+  fill: none;
+  stroke: var(--lx-line-soft);
+  stroke-width: 1;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  vector-effect: non-scaling-stroke;
+}
+
+.lx-orbit__ring--1 {
+  animation: lx-orbit-spin 61s linear infinite;
+}
+
+.lx-orbit__ring--2 {
+  stroke: color-mix(in srgb, var(--lx-accent) 14%, transparent);
+  animation: lx-orbit-spin 43s linear infinite reverse;
+}
+
+.lx-orbit__ring--3 {
+  animation: lx-orbit-spin 29s linear infinite;
+}
+
+/* A solid circle in rotation looks static. The gaps are what make the motion
+   readable, which is why the slowest ring is the dashed one. */
+.lx-orbit__ring--dash {
+  stroke: color-mix(in srgb, var(--lx-accent-2) 20%, transparent);
+  stroke-dasharray: 2 26;
+  stroke-linecap: round;
+  animation: lx-orbit-spin 127s linear infinite reverse;
+}
+
+@keyframes lx-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Spark ------------------------------------------------------------ */
+.lx-spark {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.11em;
+  margin-right: 0.32em;
+  color: var(--lx-accent-2);
+  flex: 0 0 auto;
+}
+
+/* ---- Pending border ---------------------------------------------------
+   A conic sweep masked to the ring, so a control that is working shows it on
+   its own edge instead of growing a spinner. The label never moves.
+
+   The angle animates, not the element. Rotating the overlay itself sweeps a
+   pill-shaped box around its own centre, and the corners swing outside the
+   button — which is what left an arc hanging below it. */
+@property --lx-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.lx-btn[data-pending="true"] {
+  position: relative;
+}
+
+.lx-btn[data-pending="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--lx-sweep),
+    transparent 0deg,
+    transparent 240deg,
+    rgb(255 255 255 / 35%) 320deg,
+    rgb(255 255 255 / 85%) 360deg
+  );
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: lx-sweep 1.1s linear infinite;
+}
+
+@keyframes lx-sweep {
+  to {
+    --lx-sweep: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-orbit__ring,
+  .lx-btn--primary::before,
+  .lx-btn[data-pending="true"]::after {
+    animation: none;
+  }
+}
+
+/* Hover-driven decoration below a tablet is motion nobody can trigger, running
+   on the device least able to afford it. The reference cuts its hover springs
+   at the same width. */
+@media (width <= 48rem) {
+  .lx-border-glow,
+  .lx-orbit {
+    display: none;
+  }
+}

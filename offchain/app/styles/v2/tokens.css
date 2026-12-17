@@ -1,0 +1,231 @@
+/* ============================================================
+   AWE WEB — v2 DESIGN TOKENS  (dark ground, light islands)
+
+   Source of the structure: plans/reports/researcher-261208-2110-getlayers-ui-stack.md
+   Four rules this file encodes:
+     1. Few base colours. Every tint, ring, wash and glow is derived with
+        color-mix() instead of being hand-picked — that is what keeps a page
+        with this much surface variation looking like one system.
+     2. Page text scales in rem/clamp. Only components that live inside a
+        bounded "stage" scale in cqw, so a mock keeps its proportions in any
+        slot instead of breakpoint-hopping.
+     3. The ground is dark, so colour composites additively and may be carried
+        strong — washes run 20–45%, which is what makes the accent glow instead
+        of merely tinting.
+     4. Product screenshots are light: Shopify admin and storefront UI are white
+        surfaces, and on a black page each one becomes a glaring rectangle. They
+        go inside a .lx-paper island, which re-declares the ground and ink
+        tokens so everything nested in it behaves as a light design without any
+        component knowing. Documentation pages use .lx-paper throughout.
+   Contrast ratios in comments are measured against --lx-bg.
+   ============================================================ */
+
+:root {
+  /* ---- Ground: a four-step ramp, lightening as it comes forward -------- */
+  --lx-bg: #060606;
+  --lx-surface-1: #0d0d0d;
+  --lx-surface-2: #141414;
+  --lx-surface-stage: #0b0b0b; /* recessed well a demo/mock sits in */
+  --lx-surface-paper: #fbfbfa; /* the light island, for product proof */
+
+  /* ---- Ink ------------------------------------------------------------- */
+  --lx-ink: #f5f5f5; /* 17.4:1 */
+  --lx-ink-secondary: #a6a6a6; /* 7.4:1 */
+  --lx-ink-muted: #868686; /* 4.8:1 — the floor for body-size text */
+  --lx-ink-faint: #6b6b6b; /* 2.9:1 — large text and icons only */
+
+  /* ---- Lines — alpha white, how a dark ground states an edge ----------- */
+  --lx-line-soft: rgb(255 255 255 / 8%);
+  --lx-line: rgb(255 255 255 / 14%);
+  --lx-line-hover: rgb(255 255 255 / 28%);
+
+  /* ---- Accent base pair ------------------------------------------------
+     Two hues only. Peach carries action, periwinkle carries structure and
+     "intelligence" moments. Both are the dark original's values pulled down
+     the reference's own values: on a dark ground a light tint of the hue is
+     what reads as the accent, not a saturated mid-tone. The accent is addressed
+     through --lx-accent*, never the hue names, so a wrapper class can swap the
+     whole system (see .lx-accent-awe below) without touching components. */
+  --lx-peach: #ffa582;
+  --lx-peach-bright: #ffbea2;
+  --lx-periwinkle: #a2b7f5;
+  --lx-silver-1: #d8dbe4;
+  --lx-silver-2: #ffe3d6;
+  --lx-silver-3: #c7d4f6;
+
+  --lx-accent: var(--lx-peach);
+  --lx-accent-hover: #ffbea2;
+  --lx-accent-ink: #1a0e08; /* text on a filled accent */
+  --lx-accent-2: var(--lx-periwinkle);
+
+  /* Derived accent surfaces. A dark ground carries the strong end of the
+     scale; the same values inside .lx-paper are cut to roughly a third. */
+  --lx-accent-wash: color-mix(in srgb, var(--lx-accent) 16%, transparent);
+  --lx-accent-wash-strong: color-mix(in srgb, var(--lx-accent) 26%, transparent);
+  --lx-accent-ring: color-mix(in srgb, var(--lx-accent) 40%, transparent);
+  --lx-accent-glow: color-mix(in srgb, var(--lx-accent) 45%, transparent);
+  --lx-accent-2-wash: color-mix(in srgb, var(--lx-accent-2) 14%, transparent);
+  --lx-accent-2-ring: color-mix(in srgb, var(--lx-accent-2) 34%, transparent);
+
+  /* The one gradient the original uses for premium surfaces, lightened. */
+  --lx-gradient-premium: linear-gradient(
+    90deg,
+    var(--lx-silver-1) 0%,
+    var(--lx-silver-2) 42%,
+    var(--lx-silver-3) 100%
+  );
+
+  /* ---- Status ---------------------------------------------------------- */
+  --lx-danger: #b42318;
+  --lx-success: #067647;
+
+  /* ---- Radius — the original's exact ladder ---------------------------- */
+  --lx-r-control: 8px;
+  --lx-r-panel: 10px;
+  --lx-r-card: 12px;
+  --lx-r-card-lg: 16px;
+  --lx-r-floating: 20px;
+  --lx-r-stage: 24px;
+  --lx-r-pill: 999px;
+
+  /* ---- Glass — translucent tint + hairline ring + two layered shadows -- */
+  /* Measured off the reference's own header: a near-black tint at half
+     opacity, an 18px blur with saturation pushed, and a one-pixel inner white
+     ring that does the edge definition. */
+  --lx-glass-tint: rgb(30 30 30 / 50%);
+  --lx-glass-tint-solid: rgb(30 30 30 / 64%); /* once the page has scrolled */
+  --lx-glass-blur: blur(18px) saturate(1.4);
+  --lx-glass-ring: inset 0 0 0 1px rgb(255 255 255 / 6%);
+  --lx-glass-shadow:
+    0 24px 56px -28px rgb(0 0 0 / 55%), 0 8px 20px -14px rgb(0 0 0 / 40%);
+
+  /* ---- Elevation — overlays only, never page content ------------------- */
+  --lx-sh-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --lx-sh-2: 0 4px 12px -2px rgb(0 0 0 / 45%), 0 2px 4px -2px rgb(0 0 0 / 30%);
+  --lx-sh-3: 0 28px 64px -24px rgb(0 0 0 / 60%);
+
+  /* ---- Space — 4px base ------------------------------------------------ */
+  --lx-s-1: 4px;
+  --lx-s-2: 8px;
+  --lx-s-3: 12px;
+  --lx-s-4: 16px;
+  --lx-s-5: 24px;
+  --lx-s-6: 32px;
+  --lx-s-7: 48px;
+  --lx-s-8: 64px;
+
+  /* ---- Page frame ------------------------------------------------------ */
+  --lx-page-max: 78rem;
+  --lx-page-gutter: 1.25rem;
+  --lx-header-h: 64.5px;
+  --lx-section-gap: 7rem;
+  /* ---- The grid vocabulary --------------------------------------------
+     Measured off the reference's own pages: the whole site runs on two split
+     ratios, three card counts and four text measures. Nothing else appears.
+     That restraint is what makes unrelated sections feel like one page, so
+     a new section must pick from this list rather than invent a ratio. */
+  --lx-split-cols: minmax(0, 5fr) minmax(0, 8fr); /* the signature split */
+  --lx-split-alt: minmax(0, 3fr) minmax(0, 4fr); /* when the narrow side carries more */
+  --lx-split-even: minmax(0, 1fr) minmax(0, 1fr); /* comparisons only */
+  --lx-split-gap: 4rem; /* 64px, on every split */
+  --lx-grid-gap: 1rem; /* 16px, on every card grid */
+
+  /* Text measures. Four values, no clamp: a paragraph is capped by what reads
+     well, which does not change with the viewport. */
+  --lx-measure-xs: 28rem;
+  --lx-measure-sm: 34rem;
+  --lx-measure-md: 40rem;
+  --lx-measure-lg: 56rem;
+
+  /* ---- Fonts ----------------------------------------------------------
+     Two faces, split by job: General Sans sets display and controls, Onest
+     runs text. Components address --lx-font-display / --lx-font-body only. */
+  --lx-font-display: var(--font-general-sans), system-ui, sans-serif;
+  --lx-font-body: var(--font-onest), system-ui, sans-serif;
+  --lx-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- Type — page text in rem/clamp; never below 1rem for body ------- */
+  --lx-fs-display: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem);
+  --lx-fs-h1: clamp(2rem, 1.25rem + 2.6vw, 3.25rem);
+  --lx-fs-h2: clamp(1.5rem, 1.15rem + 1.4vw, 2.125rem);
+  --lx-fs-h3: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --lx-fs-lead: clamp(1.0625rem, 1rem + 0.45vw, 1.25rem);
+  --lx-fs-body: 1rem;
+  --lx-fs-cap: 0.875rem;
+  --lx-ls-display: -0.025em;
+  --lx-ls-head: -0.015em;
+  --lx-lh-tight: 1.08;
+  --lx-lh-head: 1.18;
+  --lx-lh-body: 1.6;
+
+  /* ---- Edge fade used by masked scrollers ------------------------------ */
+  --lx-fade: 1.75rem;
+
+  /* ---- CSS transition is for colour only ------------------------------
+     Layout and transform motion is spring-driven in JS (see
+     src/shared/lib/motion/spring-presets.ts). Anything that moves must not
+     be animated from here. */
+  --lx-t-fast: 120ms;
+  --lx-t-base: 180ms;
+  --lx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (width <= 64rem) {
+  :root {
+    --lx-section-gap: 5rem;
+    --lx-split-gap: 2.5rem;
+  }
+}
+
+@media (width <= 48rem) {
+  :root {
+    --lx-section-gap: 3.5rem;
+    --lx-page-gutter: 1rem;
+    --lx-split-cols: minmax(0, 1fr);
+  }
+}
+
+/* ---- Accent swap: AWE red instead of the peach/periwinkle pair ---------
+   Applied to any wrapper. Only the accent indirection changes, which is the
+   point of routing every tint through color-mix on --lx-accent. */
+.lx-accent-awe {
+  --lx-accent: #e62f3c;
+  --lx-accent-hover: #cf2330;
+  --lx-accent-2: #4a4b57;
+}
+
+/* ============================================================
+   WHAT CARRIES A LIGHT PAGE
+
+   The dark ground emits: glow, translucency and a 17:1 text contrast come free
+   once the page is near black, which is most of why it reads as expensive.
+
+   These are the dark values. Every one is redeclared inside .lx-paper, where
+   the rules invert — a grey shadow reads as dirt on white, the bevel becomes a
+   strong white top edge, and the grain has to subtract rather than add.
+   ============================================================ */
+
+:root {
+  /* Shadows carrying the accent hue. A pure-black shadow on white reads as
+     dirt; the same shadow warmed toward the accent reads as light falling
+     through something. The difference is most of the "premium" feeling. */
+  --lx-shadow-tint: color-mix(in srgb, var(--lx-accent) 18%, #000000);
+  --lx-sh-tinted-1: 0 1px 2px color-mix(in srgb, var(--lx-shadow-tint) 40%, transparent);
+  --lx-sh-tinted-2:
+    0 2px 4px -2px color-mix(in srgb, var(--lx-shadow-tint) 45%, transparent),
+    0 8px 24px -8px color-mix(in srgb, var(--lx-shadow-tint) 50%, transparent);
+  --lx-sh-tinted-3:
+    0 4px 8px -4px color-mix(in srgb, var(--lx-shadow-tint) 50%, transparent),
+    0 32px 64px -24px color-mix(in srgb, var(--lx-shadow-tint) 65%, transparent);
+
+  /* The top bevel. One white inner line along the upper edge is what makes a
+     light card read as a raised physical surface rather than a painted
+     rectangle — the light-mode equivalent of a dark card's rim glow. */
+  --lx-bevel: inset 0 1px 0 rgb(255 255 255 / 9%);
+
+  /* Film grain. Flat white is the single biggest giveaway of a cheap light
+     design; a trace of noise gives the paper a texture to catch the eye.
+     Generated inline so it costs no request. */
+  --lx-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  --lx-grain-opacity: 0.08;
+}
