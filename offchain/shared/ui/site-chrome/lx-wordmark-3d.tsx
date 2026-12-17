@@ -52,9 +52,18 @@ export function LxWordmark3D() {
     const el = hostRef.current
     if (!el) return
     setHost(el)
-    const observer = new IntersectionObserver(([entry]) => setActive(!!entry?.isIntersecting), {
-      threshold: 0.05,
-    })
+    // One-shot gate. Toggling on every intersection change tore the scene down
+    // and rebuilt it each time the footer left the viewport, which reads as the
+    // mark blinking out and back on scroll. Mount once, then stay mounted.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setActive(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.05 }
+    )
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
