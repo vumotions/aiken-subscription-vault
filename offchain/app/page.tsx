@@ -117,7 +117,7 @@ export default function PortalPage() {
                 NFT you can cancel any time.
               </p>
               <div className="vault-hero__actions">
-                <LxButton variant="primary" onClick={onSubscribe} pending={pending}>
+                <LxButton variant="glass" onClick={onSubscribe} pending={pending}>
                   {connected ? "Subscribe — 10 ₳" : "Connect wallet to subscribe"}
                 </LxButton>
                 <LxButton variant="ghost">See how it works</LxButton>
@@ -132,13 +132,13 @@ export default function PortalPage() {
             <div className="lx-stack">
               <span className="lx-eyebrow">Your membership</span>
               <h2 className="lx-h2">One vault. Every cycle paid on-chain.</h2>
-              <p className="lx-body lx-measure-sm" style={{ color: "var(--lx-ink-secondary)" }}>
+              <p className="lx-body" style={{ color: "var(--lx-ink-secondary)" }}>
                 Subscribe to mint your numbered CIP-68 card. Top up anytime, watch
                 your tier climb from Bronze to Gold, and cancel to burn and refund —
                 all without leaving the page.
               </p>
               <div style={{ display: "flex", gap: "var(--lx-s-3)", flexWrap: "wrap", marginTop: "var(--lx-s-2)" }}>
-                <LxButton variant="primary" size="sm" onClick={onSubscribe} pending={pending}>
+                <LxButton variant="glass" size="sm" onClick={onSubscribe} pending={pending}>
                   Subscribe — 10 ₳
                 </LxButton>
                 <LxButton variant="secondary" size="sm" onClick={onTopUp} pending={pending}>
