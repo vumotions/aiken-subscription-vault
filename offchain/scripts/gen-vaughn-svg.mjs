@@ -1,0 +1,11 @@
+import opentype from "opentype.js";
+import { readFileSync, writeFileSync } from "node:fs";
+const OTF = "/Users/macbook/Workspace/Companies/AWE/awe-platform/apps/web/public/fonts/general-sans-semibold.otf";
+const font = opentype.parse(readFileSync(OTF).buffer);
+const size = 1000;
+const p = font.getPath("Vaughn", 0, 0, size);
+const bb = p.getBoundingBox();
+const d = p.toPathData(2);
+const w = bb.x2 - bb.x1, h = bb.y2 - bb.y1;
+writeFileSync("scripts/vaughn-path.json", JSON.stringify({ d, viewBox: `${bb.x1.toFixed(2)} ${bb.y1.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`, w, h }));
+console.log("OK viewBox:", `${bb.x1.toFixed(1)} ${bb.y1.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`, "dlen", d.length);
