@@ -142,8 +142,17 @@ export function WalletConnect() {
                     boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 8%)",
                   }}
                 >
+                  {/* Fixed box, image inset with real padding — the source
+                      marks aren't trimmed consistently (some bleed to their
+                      canvas edge, others sit inside a transparent margin), so
+                      every icon is forced to the same visual weight here
+                      rather than trusting each PNG/SVG's own crop. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.art} alt="" width={30} height={30} style={{ objectFit: "contain" }} />
+                  <img
+                    src={r.art}
+                    alt=""
+                    style={{ width: "68%", height: "68%", objectFit: "contain", display: "block" }}
+                  />
                 </span>
               );
               const statusDetected = (
