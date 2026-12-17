@@ -128,7 +128,11 @@ export default function PortalPage() {
 
         {/* Membership — live when connected, demo otherwise. */}
         <section className="lx-section">
-          <div className="lx-split vault-member">
+          {/* `.lx-split` aligns its columns to the top; `.vault-member` is kept
+              only for its button styling, so the start alignment is restored
+              here — centred, the card floated below the copy and read as
+              indented rather than as a second column. */}
+          <div className="lx-split vault-member" style={{ alignItems: "start" }}>
             <div className="lx-stack">
               <span className="lx-eyebrow">Your membership</span>
               <h2 className="lx-h2">One vault. Every cycle paid on-chain.</h2>

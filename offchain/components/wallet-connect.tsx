@@ -5,8 +5,8 @@ import { useWallet, useWalletList } from "@meshsdk/react";
 import { SlidingThumb } from "@/shared/ui/motion/sliding-thumb";
 
 /** Curated Cardano wallet catalogue. The dropdown always lists these; install
- *  state is resolved at runtime against the CIP-30 wallet list. `icon` points at
- *  a bundled brand mark; `tint` is the fallback chip colour when no art ships. */
+ *  state is resolved at runtime against the CIP-30 wallet list. Every entry
+ *  ships a bundled brand mark, so a row never falls back to a letter chip. */
 const KNOWN_WALLETS = [
   { key: "eternl", label: "Eternl", install: "https://eternl.io/", icon: "/wallets/eternl.png" },
   { key: "lace", label: "Lace", install: "https://www.lace.io/", icon: "/wallets/lace.png" },
@@ -138,18 +138,12 @@ export function WalletConnect() {
                     placeItems: "center",
                     overflow: "hidden",
                     flex: "0 0 auto",
-                    background: r.art
-                      ? "rgb(255 255 255 / 6%)"
-                      : `linear-gradient(145deg, ${r.tint}, color-mix(in srgb, ${r.tint} 55%, #000))`,
+                    background: "rgb(255 255 255 / 6%)",
                     boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 8%)",
                   }}
                 >
-                  {r.art ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.art} alt="" width={30} height={30} style={{ objectFit: "contain" }} />
-                  ) : (
-                    <span style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{r.label[0]}</span>
-                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={r.art} alt="" width={30} height={30} style={{ objectFit: "contain" }} />
                 </span>
               );
               const statusDetected = (
