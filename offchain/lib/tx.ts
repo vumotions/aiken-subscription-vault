@@ -14,7 +14,6 @@
 
 import {
   type Asset,
-  type BrowserWallet,
   type UTxO,
   SLOT_CONFIG_NETWORK,
   deserializeAddress,
@@ -22,6 +21,30 @@ import {
   serializeAddressObj,
   slotToBeginUnixTime,
 } from "@meshsdk/core";
+
+// Structural subset of MeshJS's wallet surface these builders actually call —
+// both `BrowserWallet` (core, used by the CLI's `MeshWallet`) and
+// `useWallet()`'s `MeshCardanoBrowserWallet` (react) satisfy it.
+//
+// `getUtxos()` is intentionally NOT relied on directly: on
+// `MeshCardanoBrowserWallet` it is the raw CIP-30 method and resolves to
+// CBOR-hex strings, not parsed `UTxO` objects — `getUtxosMesh()` is that
+// wallet's parsed equivalent. `MeshWallet` (the CLI) has no `getUtxosMesh`
+// but its own `getUtxos()` already returns parsed `UTxO[]`. `getParsedUtxos`
+// below picks whichever one actually gives parsed UTxOs.
+export interface VaultWallet {
+  getChangeAddress(): Promise<string>;
+  getUtxos(): Promise<UTxO[] | string[]>;
+  getUtxosMesh?(): Promise<UTxO[]>;
+  signTx(unsignedTx: string, partialSign?: boolean): Promise<string>;
+  submitTx(signedTx: string): Promise<string>;
+}
+
+async function getParsedUtxos(wallet: VaultWallet): Promise<UTxO[]> {
+  if (wallet.getUtxosMesh) return wallet.getUtxosMesh();
+  return (await wallet.getUtxos()) as UTxO[];
+}
+
 import { newTxBuilder } from "./provider";
 import {
   POLICY_ID,
@@ -99,7 +122,7 @@ async function nowAligned(): Promise<{ ms: number; slot: number }> {
 }
 
 async function signSubmit(
-  wallet: BrowserWallet,
+  wallet: VaultWallet,
   unsignedTx: string,
 ): Promise<string> {
   const signed = await wallet.signTx(unsignedTx, true);
@@ -109,7 +132,7 @@ async function signSubmit(
 // --- Subscribe -------------------------------------------------------------
 
 export async function subscribe(
-  wallet: BrowserWallet,
+  wallet: VaultWallet,
   params: {
     memberNumber: number;
     tokenBodyHex: string;
@@ -123,7 +146,7 @@ export async function subscribe(
   const changeAddress = await wallet.getChangeAddress();
   const subscriberVkh = deserializeAddress(changeAddress).pubKeyHash;
   const providerVkh = deserializeAddress(providerAddress).pubKeyHash;
-  const utxos = await wallet.getUtxos();
+  const utxos = await getParsedUtxos(wallet);
 
   const { ms: nowMs, slot } = await nowAligned();
   const datum: VaultDatum = {
@@ -167,13 +190,13 @@ export async function subscribe(
 // --- TopUp -----------------------------------------------------------------
 
 export async function topUp(
-  wallet: BrowserWallet,
+  wallet: VaultWallet,
   vaultUtxo: UTxO,
   addLovelace: number,
 ): Promise<string> {
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
   const changeAddress = await wallet.getChangeAddress();
-  const utxos = await wallet.getUtxos();
+  const utxos = await getParsedUtxos(wallet);
 
   const tx = newTxBuilder();
   tx
@@ -202,12 +225,12 @@ export async function topUp(
 // --- Charge (single) -------------------------------------------------------
 
 export async function charge(
-  wallet: BrowserWallet,
+  wallet: VaultWallet,
   vaultUtxo: UTxO,
 ): Promise<string> {
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
   const changeAddress = await wallet.getChangeAddress();
-  const utxos = await wallet.getUtxos();
+  const utxos = await getParsedUtxos(wallet);
 
   const { ms: nowMs, slot } = await nowAligned();
   const newCycles = vault.paidCycles + 1;
@@ -249,12 +272,12 @@ export async function charge(
 // --- Cancel ----------------------------------------------------------------
 
 export async function cancel(
-  wallet: BrowserWallet,
+  wallet: VaultWallet,
   vaultUtxo: UTxO,
 ): Promise<string> {
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
   const changeAddress = await wallet.getChangeAddress();
-  const utxos = await wallet.getUtxos();
+  const utxos = await getParsedUtxos(wallet);
 
   const tx = newTxBuilder();
   tx
@@ -288,13 +311,13 @@ export async function cancel(
 // --- Batch Collect (Withdraw-Zero) -----------------------------------------
 
 export async function batchCollect(
-  wallet: BrowserWallet,
+  wallet: VaultWallet,
   vaultUtxos: UTxO[],
 ): Promise<string> {
   if (vaultUtxos.length === 0) throw new Error("batchCollect: no vaults");
 
   const changeAddress = await wallet.getChangeAddress();
-  const utxos = await wallet.getUtxos();
+  const utxos = await getParsedUtxos(wallet);
   const { ms: nowMs, slot } = await nowAligned();
 
   const tx = newTxBuilder();

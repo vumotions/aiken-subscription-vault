@@ -29,7 +29,7 @@ async function main() {
     }
   }
 
-  const tx = L.newBuilder(provider);
+  const tx = L.newBuilderNoEval(provider);
   let totalFee = 0;
   let providerVkh = "";
   for (const { utxo, vault } of targets) {
@@ -38,11 +38,15 @@ async function main() {
     const fee = L.feeFor(newCycles);
     totalFee += fee;
     const next = { ...vault, paidCycles: newCycles, nextCharge: nowMs + L.CYCLE_INTERVAL_MS };
+    // Manual exUnits: Koios's evaluator returned no units for the withdrawal
+    // redeemer on this multi-script tx; supplying budgets directly skips
+    // client-side evaluation entirely — the node still re-validates real
+    // Plutus execution at submission time regardless.
     tx.spendingPlutusScriptV3()
       .txIn(utxo.input.txHash, utxo.input.outputIndex, utxo.output.amount, utxo.output.address)
       .txInScript(L.PLUTUS_SCRIPT.code)
       .txInInlineDatumPresent()
-      .txInRedeemerValue(L.rChargeViaBatch())
+      .txInRedeemerValue(L.rChargeViaBatch(), "Mesh", { mem: 1_000_000, steps: 400_000_000 })
       .txOut(L.VAULT_ADDRESS, [
         { unit: "lovelace", quantity: String(L.lovelaceOf(utxo) - fee) },
         { unit: L.POLICY_ID + L.refAssetName(vault.tokenBody), quantity: "1" },
@@ -53,7 +57,7 @@ async function main() {
   tx.withdrawalPlutusScriptV3()
     .withdrawal(L.REWARD_ADDRESS, "0")
     .withdrawalScript(L.PLUTUS_SCRIPT.code)
-    .withdrawalRedeemerValue(L.rCollect())
+    .withdrawalRedeemerValue(L.rCollect(), "Mesh", { mem: 1_500_000, steps: 600_000_000 })
     .txOut(L.enterpriseAddress(providerVkh), [{ unit: "lovelace", quantity: String(totalFee) }])
     .requiredSignerHash(providerVkh)
     .invalidBefore(slot)

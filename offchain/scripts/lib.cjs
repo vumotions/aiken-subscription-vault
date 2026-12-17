@@ -104,6 +104,7 @@ const rCancel = () => mConStr(3, []);
 const rSubscribe = () => mConStr0([]);
 const rBurnPair = () => mConStr(1, []);
 const rCollect = () => mConStr0([]);
+const rPublish = () => mConStr0([]);
 
 // --- chain helpers -----------------------------------------------------------
 
@@ -146,6 +147,23 @@ function loadWallet(provider) {
 
 function newBuilder(provider) {
   const tx = new MeshTxBuilder({ fetcher: provider, submitter: provider, evaluator: provider, verbose: false });
+  tx.setNetwork("preprod");
+  return tx;
+}
+
+/**
+ * A builder with NO evaluator attached — for transactions where every
+ * redeemer is given manual exUnits. MeshTxBuilder only ever calls its
+ * evaluator when `this.evaluator` is set; without one it trusts the supplied
+ * budgets outright (the node still re-validates real Plutus execution at
+ * submission time regardless, so this changes nothing about on-chain safety).
+ * Needed for Batch Collect: Koios's evaluator returned no execution units for
+ * the withdrawal redeemer on this multi-script tx (REWARD redeemer 0),
+ * confirmed live — likely a gap in Koios's Ogmios-evaluation proxy for the
+ * withdraw-zero pattern specifically.
+ */
+function newBuilderNoEval(provider) {
+  const tx = new MeshTxBuilder({ fetcher: provider, submitter: provider, verbose: false });
   tx.setNetwork("preprod");
   return tx;
 }
@@ -203,6 +221,7 @@ module.exports = {
   rSubscribe,
   rBurnPair,
   rCollect,
+  rPublish,
   tip,
   nowAligned,
   fetchVaultUtxos,
@@ -210,6 +229,7 @@ module.exports = {
   enterpriseAddress,
   loadWallet,
   newBuilder,
+  newBuilderNoEval,
   signSubmit,
   waitConfirmed,
   uniqueTokenBody,
