@@ -104,7 +104,9 @@ export function WalletConnect() {
             Connect a wallet
           </div>
 
-          <style>{`.wc-thumb{position:absolute;top:0;left:0;border-radius:10px;background:rgb(255 255 255 / 6%);pointer-events:none;z-index:0;}`}</style>
+          {/* Same highlight the mega menu and ⌘K dialog use, verbatim, so the
+              three sliding thumbs across the app read as one component. */}
+          <style>{`.wc-thumb{position:absolute;inset:0 auto auto 0;border-radius:10px;background:linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 3.5%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 0 0 1px rgb(255 255 255 / 5%);pointer-events:none;z-index:0;}`}</style>
           <div
             ref={listRef}
             style={{ position: "relative", display: "grid", gap: 2 }}

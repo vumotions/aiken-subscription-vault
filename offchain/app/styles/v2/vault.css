@@ -34,20 +34,15 @@
 /* --- Procedural smoke: the real texture --------------------------------- */
 .vault-hero__smoke {
   position: absolute;
-  inset: -14%;
-  width: 128%;
-  height: 128%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.95;
-  mix-blend-mode: screen;
-  /* Soft + bright so the billows read as real volumetric smoke, not noise. */
-  filter: blur(9px) contrast(1.5) brightness(1.3);
-  /* Prominent clouds frame the stage; a softer dark hole behind the headline
-     keeps the text crisp without hiding the effect. */
-  -webkit-mask-image: radial-gradient(90% 78% at 50% 48%, transparent 8%, rgb(0 0 0 / 55%) 34%, #000 60%);
-  mask-image: radial-gradient(90% 78% at 50% 48%, transparent 8%, rgb(0 0 0 / 55%) 34%, #000 60%);
-  animation: vault-smoke-drift 52s ease-in-out infinite alternate;
+  /* The WebGL pass does its own shading, masking and motion — no CSS filter,
+     blend or drift on top, which is what flattened the previous SVG version. */
+  opacity: 1;
 }
 
 @keyframes vault-smoke-drift {
@@ -87,8 +82,8 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(120% 95% at 50% 36%, transparent 42%, rgb(5 5 6 / 72%) 100%),
-    linear-gradient(180deg, rgb(5 5 6 / 30%) 0%, transparent 30%, transparent 62%, rgb(5 5 6 / 55%) 100%);
+    radial-gradient(135% 110% at 50% 42%, transparent 55%, rgb(5 5 6 / 55%) 100%),
+    linear-gradient(180deg, rgb(5 5 6 / 22%) 0%, transparent 26%, transparent 70%, rgb(5 5 6 / 42%) 100%);
 }
 
 .vault-hero > *:not(.vault-hero__smoke):not(.lx-aurora):not(.lx-grain) {

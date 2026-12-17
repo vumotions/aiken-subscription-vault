@@ -69,14 +69,20 @@
     0 16px 30px rgb(0 0 0 / 45%);
 }
 
+/* Brand size is plain logotype — flat ink, no extrusion, no glass face.
+   The dimensional treatment belongs to the oversized footer mark only. */
 .vaughn-word--sm {
   font-size: 1.125rem;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--lx-ink);
+  -webkit-text-fill-color: var(--lx-ink);
+  filter: none;
 }
+
 .vaughn-word--sm::before {
-  text-shadow:
-    0 1px 0 #34373f,
-    0 2px 0 #2b2d35,
-    0 3px 3px rgb(0 0 0 / 55%);
+  content: none;
 }
 
 .vaughn-word--md {
@@ -219,9 +225,12 @@
   z-index: 0;
   display: flex;
   justify-content: center;
-  /* Sits low in the panel but fully visible — the "g" descender is not cut. */
-  padding-top: clamp(1rem, 2vw, 2rem);
-  padding-bottom: clamp(0.75rem, 1.5vw, 1.5rem);
+  /* Sits low in the panel but fully visible — the "g" descender is not cut.
+     The 3D stage reserves headroom above the glyphs, so the bottom gap is
+     pulled back to the reference's ~28px rather than padded further. */
+  padding-top: clamp(0.5rem, 1vw, 1rem);
+  padding-bottom: 12px;
+  margin-bottom: clamp(-3rem, -2.2vw, -0.75rem);
   /* Pointer events must reach the 3D host: the scene's tilt/parallax binds
      pointermove on it, so `pointer-events: none` here silently kills hover. */
   user-select: none;
@@ -249,7 +258,12 @@
 }
 
 .site-footer__wordmark .lx-wordmark {
-  width: 100%;
+  /* The 3D camera frames the word from this SVG's height (measureStage →
+     fontPx). At 100% the word fills the frustum exactly, so the extrusion
+     depth and pointer tilt push the outer letters past the frame and they get
+     clipped. Keeping the SVG inset leaves that margin. */
+  width: 86%;
+  margin-inline: auto;
   height: auto;
   display: block;
   /* Flat fallback (shown until the 3D canvas mounts): a subtle silver face. */
