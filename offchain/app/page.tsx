@@ -5,7 +5,6 @@ import { useWallet } from "@meshsdk/react";
 import { deserializeAddress } from "@meshsdk/core";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
-import { TiltCard } from "@/shared/ui/motion/tilt-card";
 import { MemberCard, type MemberCardData } from "@/components/member-card";
 import { VaultSmoke } from "@/components/vault-smoke";
 import { searchEntries } from "@/lib/search-entries";
@@ -128,11 +127,13 @@ export default function PortalPage() {
 
         {/* Membership — live when connected, demo otherwise. */}
         <section className="lx-section">
-          {/* `.lx-split` aligns its columns to the top; `.vault-member` is kept
-              only for its button styling, so the start alignment is restored
-              here — centred, the card floated below the copy and read as
-              indented rather than as a second column. */}
-          <div className="lx-split vault-member" style={{ alignItems: "start" }}>
+          {/* The default `.lx-split` ratio (5fr/8fr) is sized for a wide
+              mockup filling the right column — a narrow, fixed-width card
+              left-aligned inside that much space reads as a card stranded in
+              a dead void. `--alt` (3fr/4fr) keeps the right column closer to
+              the content it actually holds, and the column centers the card
+              rather than letting it hug the left edge. */}
+          <div className="lx-split lx-split--alt vault-member" style={{ alignItems: "start" }}>
             <div className="lx-stack">
               <span className="lx-eyebrow">Your membership</span>
               <h2 className="lx-h2">One vault. Every cycle paid on-chain.</h2>
@@ -161,11 +162,53 @@ export default function PortalPage() {
               </p>
             </div>
 
-            <div className="lx-stack">
-              <TiltCard>
-                <MemberCard data={cardData} />
-              </TiltCard>
+            <div className="lx-stack" style={{ display: "flex", justifyContent: "center" }}>
+              <MemberCard data={cardData} />
             </div>
+          </div>
+        </section>
+
+        {/* How it works — the nav already links here; without it the page cut
+            off after one card, which is what read as an empty, unfinished
+            void below the fold. */}
+        <section className="lx-section">
+          <div className="lx-stack" style={{ marginBottom: "var(--lx-s-6)", textAlign: "center", alignItems: "center" }}>
+            <span className="lx-eyebrow">How it works</span>
+            <h2 className="lx-h2">Three steps. No recurring approvals.</h2>
+          </div>
+          <div className="lx-cards lx-cards--4" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+            {[
+              {
+                n: "01",
+                title: "Subscribe once",
+                body: "Lock ADA into the vault and mint your numbered CIP-68 membership — Reference card stays in the vault, the User card comes to your wallet.",
+              },
+              {
+                n: "02",
+                title: "The protocol pulls",
+                body: "Every 10 minutes the provider charges exactly one cycle on-chain — never early, never more than once per cycle, even if it's late.",
+              },
+              {
+                n: "03",
+                title: "Your tier climbs",
+                body: "Stay subscribed and the fee drops — Bronze → Silver → Gold — read directly from your on-chain cycle count. Cancel any time to burn and refund.",
+              },
+            ].map((s) => (
+              <div key={s.n} className="lx-card" style={{ padding: "var(--lx-s-5)" }}>
+                <div
+                  className="lx-cap"
+                  style={{ color: "var(--lx-ink-faint)", fontFamily: "var(--lx-font-mono)", marginBottom: "var(--lx-s-3)" }}
+                >
+                  {s.n}
+                </div>
+                <h3 className="lx-h3" style={{ marginBottom: "var(--lx-s-2)" }}>
+                  {s.title}
+                </h3>
+                <p className="lx-body" style={{ color: "var(--lx-ink-secondary)" }}>
+                  {s.body}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       </main>

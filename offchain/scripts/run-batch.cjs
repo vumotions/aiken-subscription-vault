@@ -66,5 +66,6 @@ async function main() {
 
 main().catch((e) => {
   console.error("ERR", e.message || e);
+  if (e.stack) console.error(e.stack);
   process.exit(1);
 });
