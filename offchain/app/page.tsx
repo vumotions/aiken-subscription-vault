@@ -168,38 +168,81 @@ export default function PortalPage() {
           </div>
         </section>
 
-        {/* How it works — the nav already links here; without it the page cut
-            off after one card, which is what read as an empty, unfinished
-            void below the fold. */}
+        {/* How it works — getlayers' own "steps to payout" pattern: a
+            connecting line with a dot per step, an icon chip + "Step N" pill
+            on each card, title below. Plain numbered captions (the first
+            pass) read as generic, not the system's own step treatment. */}
         <section className="lx-section">
-          <div className="lx-stack" style={{ marginBottom: "var(--lx-s-6)", textAlign: "center", alignItems: "center" }}>
-            <span className="lx-eyebrow">How it works</span>
-            <h2 className="lx-h2">Three steps. No recurring approvals.</h2>
+          <div className="lx-stack" style={{ marginBottom: "var(--lx-s-5)" }}>
+            <span className="lx-pill lx-pill--neutral" style={{ width: "fit-content" }}>
+              How it works
+            </span>
+            <h2 className="lx-h2">Three steps to a self-charging subscription.</h2>
           </div>
+
+          {/* The connecting progress line — a dot anchored at each card's left
+              edge (not centered over the column), matching the reference. */}
+          <div style={{ position: "relative", height: 1, background: "var(--lx-line)", marginBottom: "var(--lx-s-5)" }}>
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: `${i * (100 / 3)}%`,
+                  transform: "translate(0, -50%)",
+                  width: i === 0 ? 10 : 8,
+                  height: i === 0 ? 10 : 8,
+                  borderRadius: "50%",
+                  background: i === 0 ? "var(--lx-ink)" : "var(--lx-surface-2)",
+                  boxShadow: i === 0 ? "0 0 0 4px rgb(255 255 255 / 10%)" : "inset 0 0 0 1px var(--lx-line)",
+                }}
+              />
+            ))}
+          </div>
+
           <div className="lx-cards lx-cards--4" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
             {[
               {
-                n: "01",
+                n: 1,
+                glyph: "◍",
                 title: "Subscribe once",
                 body: "Lock ADA into the vault and mint your numbered CIP-68 membership — Reference card stays in the vault, the User card comes to your wallet.",
               },
               {
-                n: "02",
+                n: 2,
+                glyph: "⟲",
                 title: "The protocol pulls",
                 body: "Every 10 minutes the provider charges exactly one cycle on-chain — never early, never more than once per cycle, even if it's late.",
               },
               {
-                n: "03",
+                n: 3,
+                glyph: "▲",
                 title: "Your tier climbs",
                 body: "Stay subscribed and the fee drops — Bronze → Silver → Gold — read directly from your on-chain cycle count. Cancel any time to burn and refund.",
               },
             ].map((s) => (
               <div key={s.n} className="lx-card" style={{ padding: "var(--lx-s-5)" }}>
-                <div
-                  className="lx-cap"
-                  style={{ color: "var(--lx-ink-faint)", fontFamily: "var(--lx-font-mono)", marginBottom: "var(--lx-s-3)" }}
-                >
-                  {s.n}
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--lx-s-3)", marginBottom: "var(--lx-s-4)" }}>
+                  <span
+                    aria-hidden
+                    style={{
+                      display: "grid",
+                      placeItems: "center",
+                      width: 34,
+                      height: 34,
+                      borderRadius: "var(--lx-r-control)",
+                      background: "rgb(255 255 255 / 5%)",
+                      boxShadow: "inset 0 0 0 1px var(--lx-line)",
+                      fontSize: "0.9375rem",
+                    }}
+                  >
+                    {s.glyph}
+                  </span>
+                  <span className="lx-pill lx-pill--neutral" style={{ fontSize: "0.8125rem" }}>
+                    Step {s.n}
+                  </span>
                 </div>
                 <h3 className="lx-h3" style={{ marginBottom: "var(--lx-s-2)" }}>
                   {s.title}
