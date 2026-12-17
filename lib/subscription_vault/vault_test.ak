@@ -2,13 +2,16 @@
 //// attack scenarios the assessment requires (early charge, wrong discount,
 //// datum tamper, fake NFT, wrong signer, vault splitting, burn abuse).
 
+use aiken/collection/list
 use aiken/interval
 use cardano/address
 use cardano/assets.{Assets}
-use cardano/transaction.{InlineDatum, NoDatum, Output, Transaction}
+use cardano/transaction.{
+  InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
+}
 use subscription_vault/types.{VaultDatum, ref_asset_name, user_asset_name}
 use subscription_vault/validation.{
-  check_cancel, check_charge, check_subscribe, check_topup,
+  check_batch_charge, check_cancel, check_charge, check_subscribe, check_topup,
 }
 
 const policy = #"00000000000000000000000000000000000000000000000000000001"
@@ -218,4 +221,91 @@ test subscribe_rejects_without_first_payment() fail {
   // provider is not paid the first cycle
   let t = tx([vout], mint_pair(), [subscriber], deadline)
   check_subscribe(t, policy)
+}
+
+// --- Batch Collect (Withdraw-Zero) -----------------------------------------
+
+fn dat_b(b: ByteArray, cycles: Int, next: Int) -> VaultDatum {
+  VaultDatum {
+    provider,
+    subscriber,
+    policy,
+    token_body: b,
+    member_number: 0,
+    paid_cycles: cycles,
+    next_charge: next,
+  }
+}
+
+fn vout_b(lovelace: Int, d: VaultDatum) -> Output {
+  Output {
+    address: script_addr(),
+    value: assets.from_lovelace(lovelace)
+      |> assets.add(policy, ref_asset_name(d.token_body), 1),
+    datum: InlineDatum(d),
+    reference_script: None,
+  }
+}
+
+fn vin_b(idx: Int, out: Output) -> Input {
+  Input {
+    output_reference: OutputReference {
+      transaction_id: #"0000000000000000000000000000000000000000000000000000000000000000",
+      output_index: idx,
+    },
+    output: out,
+  }
+}
+
+fn btx(
+  inputs: List<Input>,
+  outputs: List<Output>,
+  now: Int,
+) -> Transaction {
+  Transaction {
+    ..transaction.placeholder,
+    inputs: inputs,
+    outputs: outputs,
+    extra_signatories: [provider],
+    withdrawals: [Pair(address.Script(policy), 0)],
+    validity_range: at(now),
+  }
+}
+
+// 3 memberships: Silver(9), Gold(8), Bronze(10) -> total 27 ADA to provider.
+fn batch_inputs() -> List<Input> {
+  [
+    vin_b(0, vout_b(50_000_000, dat_b(#"a1", 2, deadline))),
+    vin_b(1, vout_b(30_000_000, dat_b(#"a2", 5, deadline))),
+    vin_b(2, vout_b(20_000_000, dat_b(#"a3", 1, deadline))),
+  ]
+}
+
+fn batch_conts() -> List<Output> {
+  [
+    vout_b(41_000_000, dat_b(#"a1", 3, deadline + 600_000)),
+    vout_b(22_000_000, dat_b(#"a2", 6, deadline + 600_000)),
+    vout_b(10_000_000, dat_b(#"a3", 2, deadline + 600_000)),
+  ]
+}
+
+test batch_collect_ok() {
+  let outs = list.concat(batch_conts(), [pay(provider, 27_000_000)])
+  let t = btx(batch_inputs(), outs, deadline)
+  check_batch_charge(t, policy)
+}
+
+test batch_rejects_underpaid_provider() fail {
+  // provider receives 26 instead of 27 ADA total
+  let outs = list.concat(batch_conts(), [pay(provider, 26_000_000)])
+  let t = btx(batch_inputs(), outs, deadline)
+  check_batch_charge(t, policy)
+}
+
+test batch_rejects_missing_continuing_output() fail {
+  // drop the third vault's continuing output
+  expect [c1, c2, _c3] = batch_conts()
+  let outs = [c1, c2, pay(provider, 27_000_000)]
+  let t = btx(batch_inputs(), outs, deadline)
+  check_batch_charge(t, policy)
 }

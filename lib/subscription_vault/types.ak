@@ -56,8 +56,17 @@ pub type SpendRedeemer {
   TopUp
   /// Provider pulls exactly one cycle's fee once the deadline has passed.
   Charge
+  /// Batch mode: this vault is charged inside a Batch Collect; the spend only
+  /// checks that the withdraw-zero validator runs (which validates every vault
+  /// once — the "Withdraw-Zero Trick"), avoiding redundant per-input work.
+  ChargeViaBatch
   /// Subscriber cancels; both NFTs are burned and remaining ADA refunded.
   Cancel
+}
+
+/// Redeemer for the withdraw-zero stake script used by Batch Collect.
+pub type BatchRedeemer {
+  Collect
 }
 
 /// Redeemer for the Member-NFT minting policy.

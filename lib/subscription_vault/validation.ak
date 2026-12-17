@@ -184,3 +184,88 @@ fn burns_pair(self: Transaction, policy: PolicyId, body: ByteArray) -> Bool {
     user_asset_name(body),
   ) == -1
 }
+
+// --- Batch Collect (Withdraw-Zero Trick) -----------------------------------
+
+/// Is this output locked at the vault script address?
+fn is_vault_output(o: Output, policy: PolicyId) -> Bool {
+  o.address.payment_credential == Script(policy)
+}
+
+/// Spend side of a batched charge: just confirm the withdraw-zero validator
+/// runs this tx (it does the real work once for every vault).
+pub fn withdraw_present(self: Transaction, policy: PolicyId) -> Bool {
+  list.any(
+    self.withdrawals,
+    fn(w) {
+      let Pair(cred, _amount) = w
+      cred == Script(policy)
+    },
+  )
+}
+
+/// Withdraw side: validate EVERY vault being charged in this tx exactly once.
+/// Each vault is paired with its continuing output by `token_body` (unique per
+/// membership), so no input can be double-counted and every charged vault must
+/// produce its own correctly-updated output. Fees are summed and the provider
+/// must receive the full total — closing the double-satisfaction hole.
+pub fn check_batch_charge(self: Transaction, own: PolicyId) -> Bool {
+  let now = now_lower_bound(self)
+  let vault_inputs =
+    list.filter(self.inputs, fn(i) { is_vault_output(i.output, own) })
+
+  when vault_inputs is {
+    [] -> False
+    [first, ..] -> {
+      let provider = vault_datum_of(first.output).provider
+      let total_fee =
+        list.foldr(
+          vault_inputs,
+          0,
+          fn(i, acc) {
+            acc + fee_for(vault_datum_of(i.output).paid_cycles + 1)
+          },
+        )
+      let each_ok =
+        list.all(
+          vault_inputs,
+          fn(i) { charge_one(self, i.output, now, provider, own) },
+        )
+      each_ok && signed_by(self, provider) && paid_to(self, provider, total_fee)
+    }
+  }
+}
+
+/// Validate a single vault within a batch: deadline passed, one matching
+/// continuing output with +1 cycle, tier fee removed, Reference NFT kept.
+fn charge_one(
+  self: Transaction,
+  vault_in: Output,
+  now: Int,
+  provider: VerificationKeyHash,
+  own: PolicyId,
+) -> Bool {
+  let vault = vault_datum_of(vault_in)
+  let new_cycles = vault.paid_cycles + 1
+  let fee = fee_for(new_cycles)
+
+  expect [cont] =
+    list.filter(
+      self.outputs,
+      fn(o) {
+        is_vault_output(o, own) && vault_datum_of(o).token_body == vault.token_body
+      },
+    )
+
+  and {
+    vault.provider == provider,
+    now >= vault.next_charge,
+    vault_datum_of(cont) == VaultDatum {
+      ..vault,
+      paid_cycles: new_cycles,
+      next_charge: now + cycle_interval_ms,
+    },
+    assets.lovelace_of(cont.value) == assets.lovelace_of(vault_in.value) - fee,
+    ref_qty(cont.value, vault.policy, vault.token_body) == 1,
+  }
+}

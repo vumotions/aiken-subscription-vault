@@ -8,15 +8,16 @@
 //// which also equals the payment credential of the vault address. So a vault's
 //// `datum.policy` is the same hash that guards it.
 
+use cardano/address.{Credential, Script}
 use cardano/assets.{PolicyId}
 use cardano/transaction.{OutputReference, Transaction}
 use subscription_vault/types.{
-  BurnPair, Cancel, Charge, MintRedeemer, SpendRedeemer, Subscribe, TopUp,
-  VaultDatum,
+  BatchRedeemer, BurnPair, Cancel, Charge, ChargeViaBatch, MintRedeemer,
+  SpendRedeemer, Subscribe, TopUp, VaultDatum,
 }
 use subscription_vault/validation.{
-  check_burn, check_cancel, check_charge, check_subscribe, check_topup,
-  own_input, single_vault_output,
+  check_batch_charge, check_burn, check_cancel, check_charge, check_subscribe,
+  check_topup, own_input, single_vault_output, withdraw_present,
 }
 
 validator subscription_vault {
@@ -40,6 +41,7 @@ validator subscription_vault {
           vault_in,
           single_vault_output(self, vault_in.address),
         )
+      ChargeViaBatch -> withdraw_present(self, vault.policy)
       Cancel -> check_cancel(self, vault)
     }
   }
@@ -49,5 +51,12 @@ validator subscription_vault {
       Subscribe -> check_subscribe(self, policy_id)
       BurnPair -> check_burn(self, policy_id)
     }
+  }
+
+  // Withdraw-Zero validator: a 0-lovelace withdrawal from the script's own
+  // stake credential triggers one central validation of all batched charges.
+  withdraw(_redeemer: BatchRedeemer, account: Credential, self: Transaction) {
+    expect Script(own) = account
+    check_batch_charge(self, own)
   }
 }
