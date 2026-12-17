@@ -222,7 +222,8 @@
   /* Sits low in the panel but fully visible — the "g" descender is not cut. */
   padding-top: clamp(1rem, 2vw, 2rem);
   padding-bottom: clamp(0.75rem, 1.5vw, 1.5rem);
-  pointer-events: none;
+  /* Pointer events must reach the 3D host: the scene's tilt/parallax binds
+     pointermove on it, so `pointer-events: none` here silently kills hover. */
   user-select: none;
 }
 
@@ -235,7 +236,9 @@
 /* Size the 3D wordmark to fill the footer like the reference's oversized mark.
    The three.js canvas overlays the 2D SVG at this same size. */
 .site-footer__wordmark .lx-wordmark-3d {
-  width: 100%;
+  /* Oversized but not edge-to-edge — the panel keeps a margin around the mark. */
+  width: min(78%, 60rem);
+  margin-inline: auto;
   display: block;
 }
 
