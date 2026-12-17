@@ -19,17 +19,7 @@ export default function PortalPage() {
       <VaultHeader current="Portal" searchEntries={searchEntries} />
       <main className="lx-shell">
         <section className="lx-section">
-          <div
-            className="lx-tinted lx-toned-ring"
-            style={{
-              ["--lx-tone-a" as string]: "var(--lx-peach)",
-              ["--lx-tone-b" as string]: "var(--lx-periwinkle)",
-              padding: "clamp(2rem, 1rem + 4vw, 4.5rem)",
-              minHeight: "33rem",
-              display: "grid",
-              alignItems: "center",
-            } as React.CSSProperties}
-          >
+          <div className="vault-hero">
             <div className="lx-aurora" aria-hidden>
               <div className="lx-aurora__layer lx-aurora__layer--a" />
               <div className="lx-aurora__layer lx-aurora__layer--b" />

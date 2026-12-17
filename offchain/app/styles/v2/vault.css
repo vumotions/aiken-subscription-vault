@@ -1,0 +1,87 @@
+/* ============================================================
+   Vault — app-specific layer on top of the getlayers v2 system.
+   The hero aurora: getlayers reads as cinematic because the field is a large,
+   heavily-blurred, low-saturation smoke that fills the whole stage — not a few
+   tight radial blobs. We override the aurora *inside the hero only* to that.
+   ============================================================ */
+
+.vault-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--lx-r-stage);
+  background:
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--lx-periwinkle) 10%, transparent), transparent 60%),
+    var(--lx-surface-1);
+  box-shadow: inset 0 0 0 1px var(--lx-line-soft);
+  min-height: 38rem;
+  display: grid;
+  align-items: center;
+  padding: clamp(2rem, 1rem + 4vw, 4.75rem);
+}
+
+/* Large, soft, drifting clouds. farthest-side + blur turns a radial into smoke. */
+.vault-hero .lx-aurora {
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+.vault-hero .lx-aurora__layer {
+  inset: -55%;
+  filter: blur(52px);
+  mix-blend-mode: screen;
+}
+
+.vault-hero .lx-aurora__layer--a {
+  background: radial-gradient(
+    farthest-side circle at 62% 30%,
+    color-mix(in srgb, var(--lx-periwinkle) 48%, transparent) 0%,
+    transparent 72%
+  );
+  animation: lx-orbit 71s linear infinite;
+}
+
+.vault-hero .lx-aurora__layer--b {
+  background: radial-gradient(
+    farthest-side circle at 78% 42%,
+    color-mix(in srgb, var(--lx-silver-1) 40%, transparent) 0%,
+    transparent 70%
+  );
+  animation: lx-orbit 53s linear infinite reverse;
+}
+
+.vault-hero .lx-aurora__layer--c {
+  background:
+    radial-gradient(
+      farthest-side circle at 44% 66%,
+      color-mix(in srgb, var(--lx-peach) 26%, transparent) 0%,
+      transparent 68%
+    );
+  animation: lx-orbit 41s linear infinite;
+}
+
+/* A faint top-down vignette so the headline sits on depth, not a flat wash. */
+.vault-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    color-mix(in srgb, var(--lx-bg) 55%, transparent) 100%
+  );
+}
+
+.vault-hero > *:not(.lx-aurora):not(.lx-grain) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keep the member card from fighting the aurora for the eye on small widths. */
+@media (width <= 64rem) {
+  .vault-hero {
+    min-height: 0;
+  }
+}

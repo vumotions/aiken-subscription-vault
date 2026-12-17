@@ -2,6 +2,7 @@
 @import "./styles/v2/tokens.css";
 @import "./styles/v2/primitives.css";
 @import "./styles/v2/chrome.css";
+@import "./styles/v2/vault.css";
 
 html,
 body {
