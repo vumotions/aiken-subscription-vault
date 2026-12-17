@@ -11,6 +11,9 @@ importers:
       '@meshsdk/core':
         specifier: ^2.0.1
         version: 2.0.1(@bufbuild/protobuf@2.17.0)(@harmoniclabs/bytestring@1.0.0)
+      '@meshsdk/core-cst':
+        specifier: 2.0.1
+        version: 2.0.1(@harmoniclabs/bytestring@1.0.0)
       '@meshsdk/react':
         specifier: 2.0.0-beta.2
         version: 2.0.0-beta.2(@harmoniclabs/bytestring@1.0.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(bare-buffer@3.7.4)(bare-events@2.10.3)(bare-pipe@4.4.2(bare-buffer@3.7.4))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(tailwindcss@4.3.3)(ws@8.23.3)
@@ -4283,8 +4286,8 @@ snapshots:
       '@biglup/is-cid': 1.0.3
       '@cardano-ogmios/client': 6.9.0
       '@cardano-ogmios/schema': 6.9.0
-      '@cardano-sdk/crypto': 0.4.4
-      '@cardano-sdk/util': 0.17.1
+      '@cardano-sdk/crypto': 0.4.7
+      '@cardano-sdk/util': 0.17.2
       '@foxglove/crc': 0.0.3
       '@scure/base': 1.2.6
       fraction.js: 4.0.1
@@ -4353,7 +4356,7 @@ snapshots:
 
   '@cardano-sdk/crypto@0.4.4':
     dependencies:
-      '@cardano-sdk/util': 0.17.1
+      '@cardano-sdk/util': 0.17.2
       blake2b: 2.1.4
       i: 0.3.7
       libsodium-wrappers-sumo: 0.7.16

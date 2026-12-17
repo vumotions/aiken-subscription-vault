@@ -5,10 +5,13 @@
 //   - the reward/stake address used by the Withdraw-Zero batch trick
 
 import {
-  resolveScriptHash,
-  serializePlutusScript,
-  serializeRewardAddress,
-} from "@meshsdk/core";
+  CredentialType,
+  buildEnterpriseAddress,
+  deserializePlutusScript,
+  normalizePlutusScript,
+  toScriptRef,
+} from "@meshsdk/core-cst";
+import { serializeRewardAddress } from "@meshsdk/core";
 import blueprint from "../plutus.json";
 import { NETWORK_ID } from "./constants";
 
@@ -20,16 +23,37 @@ export const PLUTUS_SCRIPT = {
   version: "V3" as const,
 };
 
-/** Script hash — doubles as the member-NFT policy id. */
-export const SCRIPT_HASH = resolveScriptHash(COMPILED_CODE, "V3");
+/**
+ * Script hash — doubles as the member-NFT policy id.
+ *
+ * MUST be computed the same way MeshTxBuilder hashes an attached script
+ * internally: raw blueprint bytes normalized to "DoubleCBOR" first, then
+ * deserialized and hashed. The higher-level `resolveScriptHash()` /
+ * `serializePlutusScript()` helpers from `@meshsdk/core` skip that
+ * normalization step and silently produce a DIFFERENT hash for the exact same
+ * script. That mismatch is two bugs in one: every mint fails on-chain with
+ * "policy id ... does not match the script's hash ...", AND — the dangerous
+ * one — the vault's spend address would be built from the wrong payment
+ * credential, so ADA sent there could never be unlocked by the real
+ * validator. Verified against the live transaction builder before relying on
+ * this (see plans/261217-2238-aiken-subscription-vault for the trace).
+ */
+const normalizedCode = normalizePlutusScript(COMPILED_CODE, "DoubleCBOR");
+const scriptCbor = deserializePlutusScript(normalizedCode, "V3").toCbor().toString();
+export const SCRIPT_HASH = toScriptRef({ code: scriptCbor, version: "V3" })
+  .hash()
+  .toString();
 export const POLICY_ID = SCRIPT_HASH;
 
-/** Bech32 address where vault UTxOs live. */
-export const VAULT_ADDRESS = serializePlutusScript(
-  PLUTUS_SCRIPT,
-  undefined,
+/** Bech32 address where vault UTxOs live — built directly from the verified
+ *  script hash above, not through `serializePlutusScript` (same bug). */
+export const VAULT_ADDRESS = buildEnterpriseAddress(
   NETWORK_ID,
-).address;
+  SCRIPT_HASH,
+  CredentialType.ScriptHash,
+)
+  .toAddress()
+  .toBech32();
 
 /** Reward (stake) address for the withdraw-zero batch validator. */
 export const REWARD_ADDRESS = serializeRewardAddress(

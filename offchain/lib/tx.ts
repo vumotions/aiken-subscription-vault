@@ -19,7 +19,6 @@ import {
   SLOT_CONFIG_NETWORK,
   deserializeAddress,
   pubKeyAddress,
-  resolveSlotNo,
   serializeAddressObj,
   slotToBeginUnixTime,
 } from "@meshsdk/core";
@@ -74,14 +73,27 @@ function enterpriseAddress(vkh: string): string {
 }
 
 /**
- * "Now", aligned to the slot grid. The validator's own `now` comes from the
- * tx's validity-range lower bound, which the ledger stores as a slot — so it
- * is always slot-rounded. The Aiken checks compare `next_charge` to that
- * value with exact equality, so the datum we write must use the SAME rounded
- * instant, not raw `Date.now()` (off by up to one slot ⇒ every tx fails).
+ * "Now", pinned to the chain's own tip rather than the local clock.
+ *
+ * Two independent reasons this can't be `Date.now()`:
+ *  1. The validator's own `now` comes from the tx's validity-range lower
+ *     bound, which the ledger stores as a slot — so it is always
+ *     slot-rounded. The Aiken checks compare `next_charge` to that value with
+ *     exact equality, so the datum we write must use the SAME rounded
+ *     instant, not a raw millisecond timestamp.
+ *  2. A local-clock-derived slot can race ahead of what the submitting node
+ *     has actually synced to (`OutsideValidityIntervalUTxO` — confirmed live
+ *     on Preprod: a wall-clock slot landed ~98 slots past the node's tip and
+ *     every submission was rejected outright, zero tolerance). Reading the
+ *     real tip from Koios and stepping back a small safety margin removes
+ *     that race entirely.
  */
-function nowAligned(): { ms: number; slot: number } {
-  const slot = Number(resolveSlotNo("preprod", Date.now()));
+const TIP_SAFETY_SLOTS = 20; // ~20s behind the reported tip
+
+async function nowAligned(): Promise<{ ms: number; slot: number }> {
+  const res = await fetch("https://preprod.koios.rest/api/v1/tip");
+  const [tip] = (await res.json()) as [{ abs_slot: number }];
+  const slot = tip.abs_slot - TIP_SAFETY_SLOTS;
   const ms = slotToBeginUnixTime(slot, SLOT_CONFIG_NETWORK.preprod);
   return { ms, slot };
 }
@@ -113,7 +125,7 @@ export async function subscribe(
   const providerVkh = deserializeAddress(providerAddress).pubKeyHash;
   const utxos = await wallet.getUtxos();
 
-  const { ms: nowMs, slot } = nowAligned();
+  const { ms: nowMs, slot } = await nowAligned();
   const datum: VaultDatum = {
     provider: providerVkh,
     subscriber: subscriberVkh,
@@ -197,7 +209,7 @@ export async function charge(
   const changeAddress = await wallet.getChangeAddress();
   const utxos = await wallet.getUtxos();
 
-  const { ms: nowMs, slot } = nowAligned();
+  const { ms: nowMs, slot } = await nowAligned();
   const newCycles = vault.paidCycles + 1;
   const fee = feeFor(newCycles);
   const next: VaultDatum = {
@@ -283,7 +295,7 @@ export async function batchCollect(
 
   const changeAddress = await wallet.getChangeAddress();
   const utxos = await wallet.getUtxos();
-  const { ms: nowMs, slot } = nowAligned();
+  const { ms: nowMs, slot } = await nowAligned();
 
   const tx = newTxBuilder();
 

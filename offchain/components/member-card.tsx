@@ -20,16 +20,43 @@ const tierTone: Record<Tier, { a: string; b: string; ring: string }> = {
 const ada = (lovelace: number) =>
   (lovelace / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-// Formats a member number as a credit-card-style grouped sequence, e.g.
-// 42 -> "0000 0000 0042" — the card metaphor the design leans into.
-function formatMemberNumber(n: number): string {
-  const s = String(n).padStart(12, "0");
-  return `${s.slice(0, 4)} ${s.slice(4, 8)} ${s.slice(8, 12)}`;
+function formatSerial(n: number): string {
+  return String(n).padStart(6, "0");
 }
 
-/** Membership card — modeled as a physical card, not a stat table: fixed
- *  aspect ratio, a tier "hologram" foil in the corner, grouped member number,
- *  chip glyph, and the countdown reads as the card's live status strip. */
+/** A guilloché-style seal medallion — concentric rotated rings, the way a
+ *  certificate or currency note marks authenticity. Procedural, tier-tinted,
+ *  so it reads as an engraved mark rather than a decorative blob. */
+function Seal({ tone }: { tone: { a: string; b: string } }) {
+  const rings = [46, 38, 30, 22];
+  return (
+    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden style={{ display: "block" }}>
+      <defs>
+        <radialGradient id="seal-fade" cx="50%" cy="50%" r="50%">
+          <stop offset="55%" stopColor={tone.a} stopOpacity="0.9" />
+          <stop offset="100%" stopColor={tone.b} stopOpacity="0.15" />
+        </radialGradient>
+      </defs>
+      <g transform="translate(52 52)" fill="none" stroke="url(#seal-fade)">
+        {rings.map((r, i) => (
+          <circle
+            key={r}
+            r={r}
+            strokeWidth={i === 0 ? 1.1 : 0.6}
+            strokeDasharray={i % 2 === 0 ? `${r * 0.09} ${r * 0.055}` : undefined}
+            opacity={0.85 - i * 0.14}
+          />
+        ))}
+        <circle r={10} fill={tone.a} opacity={0.14} stroke="none" />
+      </g>
+    </svg>
+  );
+}
+
+/** Membership mark — a certificate/plaque reading rather than a literal
+ *  credit card: an engraved double-rule frame, a large serial + tier-tinted
+ *  guilloché seal as the hero, and a full-bleed metric strip below with
+ *  hairline-divided cells (so the surface stays dense, not an empty field). */
 export function MemberCard({ data }: { data: MemberCardData }) {
   const tier = tierOf(data.paidCycles);
   const tone = tierTone[tier];
@@ -40,166 +67,160 @@ export function MemberCard({ data }: { data: MemberCardData }) {
         position: "relative",
         width: "100%",
         maxWidth: "26rem",
-        aspectRatio: "1.72 / 1",
         borderRadius: "var(--lx-r-card-lg)",
         isolation: "isolate",
         overflow: "hidden",
-        background:
-          "radial-gradient(130% 110% at 100% 0%, rgb(255 255 255 / 7%), transparent 55%), linear-gradient(155deg, #161618 0%, #0c0c0d 60%, #090909 100%)",
+        background: "linear-gradient(170deg, #141416 0%, #0b0b0c 55%, #090909 100%)",
         boxShadow: [
-          "inset 0 1px 0 rgb(255 255 255 / 10%)",
-          "inset 0 0 0 1px rgb(255 255 255 / 8%)",
+          "inset 0 1px 0 rgb(255 255 255 / 9%)",
+          "inset 0 0 0 1px rgb(255 255 255 / 7%)",
           "0 1px 2px rgb(0 0 0 / 45%)",
           "0 32px 72px -28px rgb(0 0 0 / 80%)",
-          `0 0 0 1px ${tone.ring}`,
         ].join(", "),
         color: "var(--lx-ink)",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "clamp(1.1rem, 1rem + 1vw, 1.6rem)",
       }}
     >
-      {/* Hologram foil — the tier tell, abstracted rather than a literal badge. */}
+      {/* Engraved inner rule — the certificate frame. */}
       <div
         aria-hidden
         style={{
           position: "absolute",
-          top: "-18%",
-          right: "-14%",
-          width: "60%",
-          aspectRatio: "1 / 1",
-          borderRadius: "50%",
-          background: `conic-gradient(from 120deg, ${tone.a}, ${tone.b}, ${tone.a}, ${tone.b}, ${tone.a})`,
-          opacity: 0.16,
-          filter: "blur(18px)",
+          inset: 7,
+          borderRadius: "calc(var(--lx-r-card-lg) - 7px)",
+          boxShadow: `inset 0 0 0 1px ${tone.ring}`,
+          opacity: 0.45,
           pointerEvents: "none",
         }}
       />
 
-      {/* Top row: chip + tier. */}
-      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div
-          aria-hidden
-          style={{
-            width: 38,
-            height: 28,
-            borderRadius: 6,
-            background: "linear-gradient(155deg, #d8dbe4 0%, #9aa0b2 55%, #6d7282 100%)",
-            boxShadow: "inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 0 0 1px rgb(0 0 0 / 25%)",
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              inset: "22% 14%",
-              borderRadius: 2,
-              background: "rgb(0 0 0 / 18%)",
-            }}
-          />
-        </div>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            height: 26,
-            padding: "0 12px",
-            borderRadius: "var(--lx-r-pill)",
-            fontSize: "0.75rem",
-            fontWeight: 600,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            color: tone.a,
-            background: "rgb(255 255 255 / 5%)",
-            boxShadow: `inset 0 0 0 1px ${tone.ring}`,
-          }}
-        >
-          {tier}
-        </span>
-      </div>
-
-      {/* Middle: the grouped member number — the card's headline. */}
-      <div style={{ position: "relative", alignSelf: "center" }}>
-        <div
-          className="lx-cap"
-          style={{ color: "var(--lx-ink-faint)", letterSpacing: "0.1em", marginBottom: 6 }}
-        >
-          SUBSCRIPTION VAULT · PREPROD
-        </div>
-        <div
-          style={{
-            fontFamily: "var(--lx-font-mono)",
-            fontSize: "clamp(1.3rem, 1rem + 1.4vw, 1.75rem)",
-            fontWeight: 500,
-            letterSpacing: "0.08em",
-            color: "var(--lx-ink)",
-            textShadow: "0 1px 0 rgb(0 0 0 / 50%)",
-          }}
-        >
-          {formatMemberNumber(data.memberNumber)}
-        </div>
-      </div>
-
-      {/* Bottom: balances + the live countdown as the card's status strip. */}
-      <div style={{ position: "relative" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--lx-s-4)", marginBottom: "var(--lx-s-3)" }}>
-          <Stat label="Paid cycles" value={String(data.paidCycles)} />
-          <Stat label="Balance" value={`${ada(data.balanceLovelace)} ₳`} align="center" />
-          <Stat label="Next fee" value={`${ada(feeFor(data.paidCycles + 1))} ₳`} align="right" />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "8px 12px",
-            borderRadius: "var(--lx-r-control)",
-            background: "rgb(255 255 255 / 4%)",
-            boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 7%)",
-          }}
-        >
-          <span className="lx-cap" style={{ color: "var(--lx-ink-muted)" }}>
-            Next charge
+      <div style={{ position: "relative", padding: "var(--lx-s-5) var(--lx-s-5) 0" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span
+            className="lx-cap"
+            style={{ color: "var(--lx-ink-faint)", letterSpacing: "0.12em" }}
+          >
+            SUBSCRIPTION VAULT — MEMBERSHIP
           </span>
           <span
             style={{
-              fontFamily: "var(--lx-font-mono)",
-              fontSize: "1.0625rem",
+              display: "inline-flex",
+              alignItems: "center",
+              height: 26,
+              padding: "0 12px",
+              borderRadius: "var(--lx-r-pill)",
+              fontSize: "0.75rem",
               fontWeight: 600,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
               color: tone.a,
+              background: "rgb(255 255 255 / 5%)",
+              boxShadow: `inset 0 0 0 1px ${tone.ring}`,
             }}
           >
-            <Countdown deadlineMs={data.nextChargeMs} />
+            {tier}
           </span>
         </div>
+
+        {/* Hero row: serial number + guilloché seal. */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--lx-s-4)",
+            marginTop: "var(--lx-s-5)",
+            marginBottom: "var(--lx-s-5)",
+          }}
+        >
+          <div>
+            <div
+              className="lx-cap"
+              style={{ color: "var(--lx-ink-muted)", letterSpacing: "0.1em", marginBottom: 4 }}
+            >
+              SERIAL No.
+            </div>
+            <div
+              style={{
+                fontFamily: "var(--lx-font-display)",
+                fontSize: "clamp(2.75rem, 2rem + 2.4vw, 3.5rem)",
+                fontWeight: 600,
+                letterSpacing: "-0.02em",
+                lineHeight: 1,
+                backgroundImage:
+                  "linear-gradient(180deg, #ffffff 0%, #e4e7ef 55%, #b9bfcd 100%)",
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
+              }}
+            >
+              {formatSerial(data.memberNumber)}
+            </div>
+          </div>
+          <Seal tone={tone} />
+        </div>
+      </div>
+
+      {/* Full-bleed metric strip — hairline-divided cells, no empty field. */}
+      <div
+        style={{
+          position: "relative",
+          display: "grid",
+          gridTemplateColumns: "repeat(3, 1fr)",
+          borderTop: "1px solid rgb(255 255 255 / 9%)",
+        }}
+      >
+        <Cell label="Paid cycles" value={String(data.paidCycles)} />
+        <Cell label="Balance" value={`${ada(data.balanceLovelace)} ₳`} />
+        <Cell label="Next fee" value={`${ada(feeFor(data.paidCycles + 1))} ₳`} last />
+      </div>
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "var(--lx-s-4) var(--lx-s-5)",
+          borderTop: "1px solid rgb(255 255 255 / 9%)",
+          background: "rgb(255 255 255 / 3%)",
+        }}
+      >
+        <span className="lx-cap" style={{ color: "var(--lx-ink-muted)", letterSpacing: "0.08em" }}>
+          NEXT CHARGE
+        </span>
+        <span
+          style={{
+            fontFamily: "var(--lx-font-mono)",
+            fontSize: "1.125rem",
+            fontWeight: 600,
+            color: tone.a,
+            textShadow: `0 0 18px ${tone.ring}`,
+          }}
+        >
+          <Countdown deadlineMs={data.nextChargeMs} />
+        </span>
       </div>
     </div>
   );
 }
 
-function Stat({
-  label,
-  value,
-  align = "left",
-}: {
-  label: string;
-  value: string;
-  align?: "left" | "center" | "right";
-}) {
+function Cell({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
   return (
-    <div style={{ textAlign: align, flex: 1 }}>
-      <div className="lx-cap" style={{ color: "var(--lx-ink-faint)", fontSize: "0.6875rem" }}>
+    <div
+      style={{
+        padding: "var(--lx-s-4) var(--lx-s-5)",
+        borderRight: last ? "none" : "1px solid rgb(255 255 255 / 9%)",
+      }}
+    >
+      <div className="lx-cap" style={{ color: "var(--lx-ink-faint)", fontSize: "0.6875rem", letterSpacing: "0.06em" }}>
         {label}
       </div>
       <div
         style={{
-          fontSize: "1rem",
+          fontSize: "1.0625rem",
           fontWeight: 600,
           fontFamily: "var(--lx-font-display)",
           color: "var(--lx-ink)",
-          marginTop: 2,
+          marginTop: 3,
         }}
       >
         {value}
