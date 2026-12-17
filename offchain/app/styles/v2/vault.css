@@ -1,3 +1,15 @@
+/* Re-point the accent from getlayers' peach to a cool silver. Every wash,
+   ring, glow and shadow is color-mix()'d from --lx-accent, so this one swap
+   makes the whole app monochrome — no orange bleeding into button rings. */
+:root {
+  --lx-accent: #e4e7ef;
+  --lx-accent-hover: #ffffff;
+  --lx-accent-ink: #0a0a0b;
+  --lx-accent-2: #c3c8d4;
+  --lx-peach: #e4e7ef;
+  --lx-periwinkle: #c3c8d4;
+}
+
 /* ============================================================
    Vault — app layer on the getlayers v2 system.
    Hero = a cinematic, centered statement over real procedural smoke
@@ -11,7 +23,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: var(--lx-r-stage);
-  background: #09090a;
+  background: #060607;
   box-shadow: inset 0 0 0 1px var(--lx-line-soft);
   min-height: 34rem;
   display: grid;
@@ -27,9 +39,14 @@
   height: 128%;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.95;
   mix-blend-mode: screen;
-  filter: contrast(1.45) brightness(1.05);
+  /* Soft + bright so the billows read as real volumetric smoke, not noise. */
+  filter: blur(9px) contrast(1.5) brightness(1.3);
+  /* Prominent clouds frame the stage; a softer dark hole behind the headline
+     keeps the text crisp without hiding the effect. */
+  -webkit-mask-image: radial-gradient(90% 78% at 50% 48%, transparent 8%, rgb(0 0 0 / 55%) 34%, #000 60%);
+  mask-image: radial-gradient(90% 78% at 50% 48%, transparent 8%, rgb(0 0 0 / 55%) 34%, #000 60%);
   animation: vault-smoke-drift 52s ease-in-out infinite alternate;
 }
 
@@ -42,25 +59,10 @@
   }
 }
 
-/* Two soft lit billows add depth under the smoke. */
+/* The masked smoke carries the whole field now; the aurora billow only muddied
+   the centre, so it is off in the hero. */
 .vault-hero .lx-aurora {
-  mix-blend-mode: screen;
-  opacity: 0.8;
-}
-
-.vault-hero .lx-aurora__layer {
-  inset: -50%;
-  filter: blur(60px);
-}
-
-.vault-hero .lx-aurora__layer--a {
-  background: radial-gradient(farthest-side circle at 38% 26%, rgb(255 255 255 / 30%), transparent 70%);
-  animation: lx-orbit 79s linear infinite;
-}
-
-.vault-hero .lx-aurora__layer--b {
-  background: radial-gradient(farthest-side circle at 68% 40%, rgb(226 230 240 / 20%), transparent 68%);
-  animation: lx-orbit 61s linear infinite reverse;
+  display: none;
 }
 
 .vault-hero .lx-aurora__layer--c {
@@ -126,34 +128,54 @@
   align-items: center;
 }
 
-/* ---- Header sizing: match the live getlayers scale; every pill + the wallet
-   button the same height so the row aligns cleanly. */
+/* ---- Button sizes. getlayers uses several sizes for different contexts; a
+   single fixed height read as oversized wherever it was dropped in. Compact by
+   default, with sm for dense rows and lg for the hero CTA. */
+.lx-btn {
+  min-height: 40px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+
+.lx-btn--sm {
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+
+.lx-btn--lg {
+  min-height: 52px;
+  padding-inline: 26px;
+  font-size: 15px;
+}
+
+/* ---- Header: every pill + the wallet button the same height so the row
+   aligns, kept to getlayers' compact scale (not oversized). */
 .lx-header {
-  padding: 14px 16px;
+  padding: 13px 16px;
 }
 
 .lx-pill-group,
 .lx-header__search-group {
-  height: 48px;
-  padding: 6px;
+  height: 44px;
+  padding: 5px;
 }
 
 .lx-nav-item {
-  height: 36px;
+  height: 34px;
   padding-inline: 12px;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .lx-account {
-  height: 48px;
+  height: 44px;
 }
 
 .lx-header__actions .lx-btn {
-  height: 48px;
-  min-height: 48px;
+  min-height: 44px;
   border-radius: var(--lx-r-pill);
 }
 
 .lx-header__brand {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
 }

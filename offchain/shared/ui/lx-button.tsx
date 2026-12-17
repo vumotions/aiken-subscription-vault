@@ -8,10 +8,12 @@ import { useCallback } from "react"
 import { springs } from "@/shared/lib/motion/spring-presets"
 
 type Variant = "primary" | "secondary" | "ghost" | "glass" | "icon"
+type Size = "sm" | "md" | "lg"
 
 type Props = {
   children: React.ReactNode
   variant?: Variant
+  size?: Size
   href?: string
   className?: string
   /** Shows the spinner while keeping the label — the control must not resize. */
@@ -49,6 +51,7 @@ type Props = {
 export function LxButton({
   children,
   variant = "secondary",
+  size = "md",
   href,
   className,
   pending = false,
@@ -72,7 +75,14 @@ export function LxButton({
   const pressDown = useCallback(() => pressTarget.set(1), [pressTarget])
   const pressUp = useCallback(() => pressTarget.set(0), [pressTarget])
 
-  const classes = ["lx-btn", `lx-btn--${variant}`, className].filter(Boolean).join(" ")
+  const classes = [
+    "lx-btn",
+    `lx-btn--${variant}`,
+    size !== "md" ? `lx-btn--${size}` : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ")
   // Always present. Omitting it when reduced produced a style attribute on the
   // server that the client did not render, which fails hydration; the springs
   // just never leave zero instead.

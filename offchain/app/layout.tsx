@@ -3,6 +3,7 @@ import { Onest } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
+import { SiteFooter } from "@/components/site-footer";
 
 // General Sans sets display + controls; Onest runs body text (getlayers v2).
 const generalSans = localFont({
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${generalSans.variable} ${onest.variable}`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <SiteFooter />
+        </Providers>
       </body>
     </html>
   );

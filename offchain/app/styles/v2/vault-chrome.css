@@ -1,0 +1,242 @@
+/* ============================================================
+   Vault chrome — brand wordmark (extruded glass) + site footer, plus a top
+   fade so content doesn't bleed through the floating header pills on scroll.
+   ============================================================ */
+
+/* ---- Header top fade: the pills float, so without this the hero text shows
+   through the gaps between them as the page scrolls. A gradient pinned behind
+   the pills fades the page out before it reaches the very top. */
+.lx-header::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 110px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--lx-bg) 0%,
+    var(--lx-bg) 38%,
+    color-mix(in srgb, var(--lx-bg) 70%, transparent) 70%,
+    transparent 100%
+  );
+}
+
+/* ---- Extruded glass wordmark ------------------------------------------
+   A silver glass face (gradient-clipped) sitting on a dark 3D body built from
+   stacked shadows on a ::before copy. Reads as a solid mark milled from glass. */
+.vaughn-word {
+  position: relative;
+  display: inline-block;
+  font-family: var(--lx-font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(
+    177deg,
+    #ffffff 0%,
+    #eef1f6 26%,
+    #c3c8d4 54%,
+    #9297a6 78%,
+    #6f7484 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter:
+    drop-shadow(0 1px 0 rgb(255 255 255 / 28%))
+    drop-shadow(0 2px 2px rgb(0 0 0 / 55%))
+    drop-shadow(0 12px 24px rgb(0 0 0 / 45%));
+}
+
+/* The 3D extruded body behind the glass face. */
+.vaughn-word::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: #2b2e37;
+  -webkit-text-fill-color: #2b2e37;
+  text-shadow:
+    0 1px 0 #3a3d47,
+    0 2px 0 #343741,
+    0 3px 0 #2e313a,
+    0 4px 0 #282a32,
+    0 5px 0 #222429,
+    0 6px 0 #1b1d22,
+    0 8px 14px rgb(0 0 0 / 55%),
+    0 16px 30px rgb(0 0 0 / 45%);
+}
+
+.vaughn-word--sm {
+  font-size: 1.125rem;
+}
+.vaughn-word--sm::before {
+  text-shadow:
+    0 1px 0 #34373f,
+    0 2px 0 #2b2d35,
+    0 3px 3px rgb(0 0 0 / 55%);
+}
+
+.vaughn-word--md {
+  font-size: 2rem;
+}
+
+.vaughn-word--xl {
+  font-size: clamp(5rem, 20vw, 17rem);
+  letter-spacing: -0.045em;
+  /* Brighter glass face. Use background-IMAGE (not the `background` shorthand,
+     which would reset background-clip back to border-box and paint a box). */
+  background-image: linear-gradient(
+    176deg,
+    #ffffff 0%,
+    #f2f4f8 18%,
+    #d4d8e2 40%,
+    #a7acba 52%,
+    #999eae 62%,
+    #c9cdd8 74%,
+    #83889a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 2px 0 rgb(255 255 255 / 22%))
+    drop-shadow(0 6px 10px rgb(0 0 0 / 55%))
+    drop-shadow(0 40px 60px rgb(0 0 0 / 55%));
+}
+
+/* Deep extrusion that scales with the glyph — em units, many thin layers. */
+.vaughn-word--xl::before {
+  text-shadow:
+    0 0.012em 0 #41444e, 0 0.024em 0 #3b3e48, 0 0.036em 0 #353842,
+    0 0.048em 0 #2f323b, 0 0.06em 0 #2a2c35, 0 0.072em 0 #24262e,
+    0 0.084em 0 #1f2128, 0 0.096em 0 #191b21, 0 0.108em 0 #14151a,
+    0 0.12em 0 #0f1014, 0 0.14em 0.05em rgb(0 0 0 / 55%),
+    0 0.22em 0.12em rgb(0 0 0 / 45%);
+}
+
+/* ---- Footer -----------------------------------------------------------
+   Dark inset panel: columns + copyright rule + an oversized wordmark sunk into
+   the panel floor, clipped by its radius. */
+.site-footer {
+  padding: 0 var(--lx-page-gutter) var(--lx-s-5);
+  margin-top: var(--lx-s-8);
+}
+
+.site-footer__panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--lx-r-stage);
+  border: 1px solid rgb(255 255 255 / 8%);
+  background:
+    radial-gradient(ellipse at top left, rgb(255 255 255 / 5%), transparent 55%),
+    linear-gradient(rgb(255 255 255 / 3%), transparent 54%), var(--lx-surface-1);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 6%), 0 30px 80px -40px rgb(0 0 0 / 90%);
+  padding: clamp(2rem, 1.5rem + 3vw, 3.5rem) clamp(1.5rem, 1rem + 3vw, 3.5rem) 0;
+}
+
+.site-footer__top {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  padding-bottom: clamp(2rem, 2.5vw, 3rem);
+}
+
+.site-footer__tagline {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--lx-ink-secondary);
+  margin: var(--lx-s-3) 0 0;
+  max-width: 28ch;
+}
+
+.site-footer__cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--lx-s-5);
+}
+
+.site-footer__label {
+  font-family: var(--lx-font-display);
+  font-size: 0.675rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lx-ink-muted);
+  margin: 0 0 var(--lx-s-3);
+}
+
+.site-footer__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lx-s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__link {
+  color: var(--lx-ink-secondary);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: color var(--lx-t-base) var(--lx-ease);
+}
+
+.site-footer__link:is(:hover, :focus-visible) {
+  color: var(--lx-ink);
+}
+
+.site-footer__rule {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  height: 1px;
+  background: rgb(255 255 255 / 8%);
+  margin: 0;
+}
+
+.site-footer__copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lx-s-3);
+  padding: var(--lx-s-4) 0 var(--lx-s-3);
+  font-size: 0.8125rem;
+  color: var(--lx-ink-muted);
+}
+
+/* The oversized mark, clipped by the panel's bottom radius. */
+.site-footer__wordmark {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  justify-content: center;
+  /* Sits low in the panel but fully visible — the "g" descender is not cut. */
+  padding-top: clamp(1rem, 2vw, 2rem);
+  padding-bottom: clamp(0.75rem, 1.5vw, 1.5rem);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Give the oversized glyphs room for their descenders. */
+.site-footer__wordmark .vaughn-word {
+  line-height: 1.04;
+  padding-bottom: 0.08em;
+}
+
+@media (width <= 48rem) {
+  .site-footer__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .site-footer__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

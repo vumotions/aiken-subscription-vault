@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { springs } from "@/shared/lib/motion/spring-presets";
 import { Spark } from "@/shared/ui/spark";
 import { WalletConnect } from "@/components/wallet-connect";
+import { VaughnWordmark } from "@/components/vaughn-wordmark";
 import { LxMegaMenu, type MegaCategory } from "./lx-mega-menu";
 import { LxSearchDialog, type SearchEntry } from "./lx-search-dialog";
 
@@ -96,11 +97,8 @@ export function VaultHeader({
           <div className="lx-header__blur" data-band="4" />
         </div>
 
-        <Link className="lx-header__brand" href="/">
-          <span aria-hidden className="lx-footer__tile">
-            S
-          </span>
-          Vault
+        <Link className="lx-header__brand" href="/" aria-label="Vaughn home">
+          <VaughnWordmark size="sm" />
         </Link>
 
         <div className="lx-header__groups" onMouseLeave={scheduleClose}>
