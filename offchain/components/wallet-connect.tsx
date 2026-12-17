@@ -104,7 +104,7 @@ export function WalletConnect() {
             Connect a wallet
           </div>
 
-          <style>{`.wc-thumb{position:absolute;top:0;left:0;border-radius:10px;background:rgb(255 255 255 / 7%);box-shadow:inset 0 0 0 1px rgb(255 255 255 / 6%);pointer-events:none;z-index:0;}`}</style>
+          <style>{`.wc-thumb{position:absolute;top:0;left:0;border-radius:10px;background:rgb(255 255 255 / 6%);pointer-events:none;z-index:0;}`}</style>
           <div
             ref={listRef}
             style={{ position: "relative", display: "grid", gap: 2 }}
