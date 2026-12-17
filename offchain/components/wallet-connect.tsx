@@ -8,13 +8,13 @@ import { SlidingThumb } from "@/shared/ui/motion/sliding-thumb";
  *  state is resolved at runtime against the CIP-30 wallet list. `icon` points at
  *  a bundled brand mark; `tint` is the fallback chip colour when no art ships. */
 const KNOWN_WALLETS = [
-  { key: "eternl", label: "Eternl", install: "https://eternl.io/", tint: "#2f8f7d" },
+  { key: "eternl", label: "Eternl", install: "https://eternl.io/", icon: "/wallets/eternl.png" },
   { key: "lace", label: "Lace", install: "https://www.lace.io/", icon: "/wallets/lace.png" },
   { key: "nami", label: "Nami", install: "https://namiwallet.io/", icon: "/wallets/nami.svg" },
   { key: "vespr", label: "Vespr", install: "https://vespr.xyz/", icon: "/wallets/vespr.png" },
   { key: "typhoncip30", label: "Typhon", install: "https://typhonwallet.io/", icon: "/wallets/typhon.svg" },
-  { key: "gerowallet", label: "Gero", install: "https://gerowallet.io/", tint: "#e84393" },
-  { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/", tint: "#2b57d8" },
+  { key: "gerowallet", label: "Gero", install: "https://gerowallet.io/", icon: "/wallets/gero.png" },
+  { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/", icon: "/wallets/yoroi.png" },
 ] as const;
 
 export function WalletConnect() {

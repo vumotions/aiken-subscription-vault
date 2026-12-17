@@ -123,10 +123,50 @@
   align-items: center;
 }
 
-/* Badge and CTA are plain design-system components — `.lx-pill` and
-   `lx-btn--primary` (which already ships the turning conic ring and the press
-   halo). Nothing is restyled here on purpose: hand-rolled glows and rings were
-   what put them out of step with the rest of the system. */
+/* Badge is a plain `.lx-pill` — unrestyled.
+   The CTA is `.lx-btn--glass` (monochrome, no solid peach fill) but still
+   needs the reference's signature: a hairline ring that never stops turning.
+   `.lx-btn--primary` ships this in primitives.css keyed to --lx-accent, which
+   this app overrides to silver — reusing that exact mechanism (same
+   @property, same keyframes, same mask technique) on the glass variant here
+   keeps the motion language identical without any color. */
+.vault-hero__actions .lx-btn--glass,
+.vault-member .lx-btn--glass {
+  position: relative;
+  isolation: isolate;
+}
+
+.vault-hero__actions .lx-btn--glass::before,
+.vault-member .lx-btn--glass::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--lx-ring-angle),
+    rgb(255 255 255 / 8%),
+    rgb(255 255 255 / 70%),
+    rgb(255 255 255 / 8%),
+    rgb(255 255 255 / 45%),
+    rgb(255 255 255 / 8%)
+  );
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: lx-ring-spin 5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-hero__actions .lx-btn--glass::before,
+  .vault-member .lx-btn--glass::before {
+    animation: none;
+  }
+}
 
 /* --- Membership section (card + controls) ------------------------------ */
 .vault-member {
