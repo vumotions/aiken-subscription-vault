@@ -3,6 +3,7 @@
 //// and the MeshJS off-chain code, so keep field order stable once locked.
 
 use aiken/crypto.{VerificationKeyHash}
+use aiken/primitive/bytearray
 use cardano/assets.{PolicyId}
 
 /// Membership tier, derived from how many cycles have been paid.
@@ -21,14 +22,32 @@ pub type VaultDatum {
   provider: VerificationKeyHash,
   /// Subscriber pubkey hash — holds the User NFT, the only party allowed to `Cancel`.
   subscriber: VerificationKeyHash,
-  /// Policy id of the paired Member NFTs (Reference #100 + User #222).
-  member_policy: PolicyId,
-  /// Unique membership number minted at subscribe time.
+  /// Policy id of the paired Member NFTs (== this script's own hash).
+  policy: PolicyId,
+  /// Shared CIP-68 token body; ref name = label(100) ++ body, user = label(222) ++ body.
+  token_body: ByteArray,
+  /// Unique membership number minted at subscribe time (display / metadata).
   member_number: Int,
   /// Number of fully paid billing cycles so far (drives the tier).
   paid_cycles: Int,
   /// POSIX time (milliseconds) at/after which the next `Charge` is allowed.
   next_charge: Int,
+}
+
+/// CIP-67 asset-name label for the CIP-68 reference token (100).
+pub const cip68_ref_label: ByteArray = #"000643b0"
+
+/// CIP-67 asset-name label for the CIP-68 user token (222).
+pub const cip68_user_label: ByteArray = #"000de140"
+
+/// Full asset name of the Reference NFT (held in the vault, carries metadata).
+pub fn ref_asset_name(body: ByteArray) -> ByteArray {
+  bytearray.concat(cip68_ref_label, body)
+}
+
+/// Full asset name of the User NFT (held by the subscriber).
+pub fn user_asset_name(body: ByteArray) -> ByteArray {
+  bytearray.concat(cip68_user_label, body)
 }
 
 /// Redeemer for spending a vault UTxO.
