@@ -1,22 +1,25 @@
-// Blockfrost provider + a pre-wired MeshTxBuilder for Preprod.
+// Koios provider + a pre-wired MeshTxBuilder for Preprod.
+//
+// Blockfrost stopped accepting new registrations (shutting down entirely —
+// Preprod API access ends 30 Dec 2026), so this uses Koios instead: a free,
+// public Cardano API that needs no signup or key at all.
 
-import { BlockfrostProvider, MeshTxBuilder } from "@meshsdk/core";
+import { KoiosProvider, MeshTxBuilder } from "@meshsdk/core";
 
-/** Blockfrost provider keyed by NEXT_PUBLIC_BLOCKFROST_PROJECT_ID (preprod key). */
-export function getProvider(): BlockfrostProvider {
-  const key = process.env.NEXT_PUBLIC_BLOCKFROST_PROJECT_ID;
-  if (!key) {
-    throw new Error("NEXT_PUBLIC_BLOCKFROST_PROJECT_ID is not set");
-  }
-  return new BlockfrostProvider(key);
+let cached: KoiosProvider | null = null;
+
+export function getProvider(): KoiosProvider {
+  if (!cached) cached = new KoiosProvider("preprod");
+  return cached;
 }
 
-/** A MeshTxBuilder that fetches + submits through Blockfrost, set to Preprod. */
+/** A MeshTxBuilder that fetches + submits through Koios, set to Preprod. */
 export function newTxBuilder(): MeshTxBuilder {
   const provider = getProvider();
   const builder = new MeshTxBuilder({
     fetcher: provider,
     submitter: provider,
+    evaluator: provider,
     verbose: false,
   });
   builder.setNetwork("preprod");

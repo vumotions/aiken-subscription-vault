@@ -16,10 +16,12 @@ import {
   type Asset,
   type BrowserWallet,
   type UTxO,
+  SLOT_CONFIG_NETWORK,
   deserializeAddress,
   pubKeyAddress,
   resolveSlotNo,
   serializeAddressObj,
+  slotToBeginUnixTime,
 } from "@meshsdk/core";
 import { newTxBuilder } from "./provider";
 import {
@@ -71,9 +73,17 @@ function enterpriseAddress(vkh: string): string {
   return serializeAddressObj(pubKeyAddress(vkh), NETWORK_ID);
 }
 
-/** Enclosing Preprod slot for a POSIX-ms instant. */
-function slotOf(ms: number): number {
-  return Number(resolveSlotNo("preprod", ms));
+/**
+ * "Now", aligned to the slot grid. The validator's own `now` comes from the
+ * tx's validity-range lower bound, which the ledger stores as a slot — so it
+ * is always slot-rounded. The Aiken checks compare `next_charge` to that
+ * value with exact equality, so the datum we write must use the SAME rounded
+ * instant, not raw `Date.now()` (off by up to one slot ⇒ every tx fails).
+ */
+function nowAligned(): { ms: number; slot: number } {
+  const slot = Number(resolveSlotNo("preprod", Date.now()));
+  const ms = slotToBeginUnixTime(slot, SLOT_CONFIG_NETWORK.preprod);
+  return { ms, slot };
 }
 
 async function signSubmit(
@@ -103,7 +113,7 @@ export async function subscribe(
   const providerVkh = deserializeAddress(providerAddress).pubKeyHash;
   const utxos = await wallet.getUtxos();
 
-  const nowMs = Date.now();
+  const { ms: nowMs, slot } = nowAligned();
   const datum: VaultDatum = {
     provider: providerVkh,
     subscriber: subscriberVkh,
@@ -135,7 +145,7 @@ export async function subscribe(
     .txOut(providerAddress, [lovelace(BASE_FEE_LOVELACE)])
     // User NFT to the subscriber.
     .txOut(changeAddress, [{ unit: userUnit(tokenBodyHex), quantity: "1" }])
-    .invalidBefore(slotOf(nowMs))
+    .invalidBefore(slot)
     .changeAddress(changeAddress)
     .selectUtxosFrom(utxos);
 
@@ -187,7 +197,7 @@ export async function charge(
   const changeAddress = await wallet.getChangeAddress();
   const utxos = await wallet.getUtxos();
 
-  const nowMs = Date.now();
+  const { ms: nowMs, slot } = nowAligned();
   const newCycles = vault.paidCycles + 1;
   const fee = feeFor(newCycles);
   const next: VaultDatum = {
@@ -217,7 +227,7 @@ export async function charge(
     // Fee to the provider.
     .txOut(enterpriseAddress(vault.provider), [lovelace(fee)])
     .requiredSignerHash(vault.provider)
-    .invalidBefore(slotOf(nowMs))
+    .invalidBefore(slot)
     .changeAddress(changeAddress)
     .selectUtxosFrom(utxos);
 
@@ -273,7 +283,7 @@ export async function batchCollect(
 
   const changeAddress = await wallet.getChangeAddress();
   const utxos = await wallet.getUtxos();
-  const nowMs = Date.now();
+  const { ms: nowMs, slot } = nowAligned();
 
   const tx = newTxBuilder();
 
@@ -313,7 +323,7 @@ export async function batchCollect(
     // Total fees to the provider.
     .txOut(enterpriseAddress(providerVkh), [lovelace(totalFee)])
     .requiredSignerHash(providerVkh)
-    .invalidBefore(slotOf(nowMs))
+    .invalidBefore(slot)
     .changeAddress(changeAddress)
     .selectUtxosFrom(utxos);
 

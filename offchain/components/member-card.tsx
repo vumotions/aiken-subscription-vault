@@ -40,7 +40,7 @@ export function MemberCard({ data }: { data: MemberCardData }) {
         position: "relative",
         width: "100%",
         maxWidth: "26rem",
-        aspectRatio: "1.586 / 1",
+        aspectRatio: "1.72 / 1",
         borderRadius: "var(--lx-r-card-lg)",
         isolation: "isolate",
         overflow: "hidden",
@@ -54,8 +54,9 @@ export function MemberCard({ data }: { data: MemberCardData }) {
           `0 0 0 1px ${tone.ring}`,
         ].join(", "),
         color: "var(--lx-ink)",
-        display: "grid",
-        gridTemplateRows: "auto 1fr auto",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
         padding: "clamp(1.1rem, 1rem + 1vw, 1.6rem)",
       }}
     >
