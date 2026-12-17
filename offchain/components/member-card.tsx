@@ -24,30 +24,37 @@ function formatSerial(n: number): string {
   return String(n).padStart(6, "0");
 }
 
-/** A guilloché-style seal medallion — concentric rotated rings, the way a
- *  certificate or currency note marks authenticity. Procedural, tier-tinted,
- *  so it reads as an engraved mark rather than a decorative blob. */
+/** A guilloché-style seal medallion — concentric rotated rings over a filled
+ *  disc, the way a certificate or currency note marks authenticity. Bold
+ *  enough to read at a glance (the first pass was too thin/faint and read as
+ *  an empty hole, not a mark) — solid backing disc + thick high-contrast
+ *  strokes + a bright center. */
 function Seal({ tone }: { tone: { a: string; b: string } }) {
-  const rings = [46, 38, 30, 22];
+  const rings = [44, 34, 24];
   return (
-    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden style={{ display: "block" }}>
+    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden style={{ display: "block", flex: "0 0 auto" }}>
       <defs>
-        <radialGradient id="seal-fade" cx="50%" cy="50%" r="50%">
-          <stop offset="55%" stopColor={tone.a} stopOpacity="0.9" />
-          <stop offset="100%" stopColor={tone.b} stopOpacity="0.15" />
+        <radialGradient id="seal-disc" cx="50%" cy="38%" r="65%">
+          <stop offset="0%" stopColor={tone.a} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={tone.b} stopOpacity="0.05" />
         </radialGradient>
       </defs>
-      <g transform="translate(52 52)" fill="none" stroke="url(#seal-fade)">
+      <g transform="translate(52 52)">
+        {/* Solid backing disc so the medallion has presence, not a void. */}
+        <circle r={50} fill="url(#seal-disc)" stroke={tone.a} strokeOpacity={0.5} strokeWidth={1} />
         {rings.map((r, i) => (
           <circle
             key={r}
             r={r}
-            strokeWidth={i === 0 ? 1.1 : 0.6}
-            strokeDasharray={i % 2 === 0 ? `${r * 0.09} ${r * 0.055}` : undefined}
-            opacity={0.85 - i * 0.14}
+            fill="none"
+            stroke={tone.a}
+            strokeWidth={i === 0 ? 2 : 1.4}
+            strokeOpacity={0.9 - i * 0.2}
+            strokeDasharray={i % 2 === 0 ? `${r * 0.14} ${r * 0.075}` : undefined}
           />
         ))}
-        <circle r={10} fill={tone.a} opacity={0.14} stroke="none" />
+        <circle r={13} fill={tone.a} opacity={0.9} />
+        <circle r={13} fill="none" stroke="#0a0a0b" strokeOpacity={0.35} strokeWidth={1} />
       </g>
     </svg>
   );
