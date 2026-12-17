@@ -1,35 +1,51 @@
+"use client";
+
+import { useWallet } from "@meshsdk/react";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
 import { searchEntries } from "@/lib/search-entries";
 import { feeFor, tierOf } from "@/lib/constants";
-
-type Row = {
-  member: number;
-  tokenBody: string;
-  paidCycles: number;
-  balanceLovelace: number;
-  nextChargeMs: number;
-};
-
-// Demo rows until live reads are wired.
-const now = Date.now();
-const rows: Row[] = [
-  { member: 42, tokenBody: "cafe01", paidCycles: 4, balanceLovelace: 41_000_000, nextChargeMs: now - 120_000 },
-  { member: 7, tokenBody: "cafe02", paidCycles: 6, balanceLovelace: 3_000_000, nextChargeMs: now - 30_000 },
-  { member: 88, tokenBody: "cafe03", paidCycles: 1, balanceLovelace: 20_000_000, nextChargeMs: now + 300_000 },
-];
+import { useVaults, type Vault } from "@/lib/use-vaults";
+import { charge, batchCollect } from "@/lib/tx";
+import { useTxRunner } from "@/components/tx-status";
 
 const ada = (l: number) => (l / 1_000_000).toFixed(2);
 
-function status(r: Row): { label: string; tone: string } {
-  const fee = feeFor(r.paidCycles + 1);
-  if (r.nextChargeMs > now) return { label: "Within deadline", tone: "var(--lx-ink-muted)" };
-  if (r.balanceLovelace >= fee) return { label: "Due · funded", tone: "var(--lx-success)" };
+function statusOf(v: Vault, now: number): { label: string; tone: string } {
+  const fee = feeFor(v.paidCycles + 1);
+  if (v.nextChargeMs > now) return { label: "Within deadline", tone: "var(--lx-ink-muted)" };
+  if (v.balanceLovelace >= fee) return { label: "Due · funded", tone: "var(--lx-success)" };
   return { label: "Due · insufficient", tone: "var(--lx-danger)" };
 }
 
 export default function ProviderPage() {
-  const due = rows.filter((r) => r.nextChargeMs <= now && r.balanceLovelace >= feeFor(r.paidCycles + 1));
+  const { wallet, connected } = useWallet();
+  const { vaults, loading, error, refetch } = useVaults();
+  const { run, node, pending } = useTxRunner();
+  const now = Date.now();
+
+  const due = vaults.filter(
+    (v) => v.nextChargeMs <= now && v.balanceLovelace >= feeFor(v.paidCycles + 1),
+  );
+
+  const onCharge = (v: Vault) => {
+    if (!connected) return;
+    run(async () => {
+      const hash = await charge(wallet, v.utxo);
+      refetch();
+      return hash;
+    }, "Charge");
+  };
+
+  const onBatch = () => {
+    if (!connected || due.length === 0) return;
+    run(async () => {
+      const hash = await batchCollect(wallet, due.map((d) => d.utxo));
+      refetch();
+      return hash;
+    }, "Batch Collect");
+  };
+
   return (
     <>
       <VaultHeader current="Provider" searchEntries={searchEntries} />
@@ -58,53 +74,78 @@ export default function ProviderPage() {
               }}
             >
               <h1 className="lx-h1">Dashboard</h1>
-              <LxButton variant="primary">Batch Collect ({due.length})</LxButton>
+              <LxButton variant="primary" size="sm" onClick={onBatch} pending={pending}>
+                Batch Collect ({due.length})
+              </LxButton>
             </div>
           </div>
 
           <div className="lx-card" style={{ padding: 0, overflow: "hidden" }}>
-            <div className="lx-scroller">
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9375rem" }}>
-                <thead>
-                  <tr style={{ textAlign: "left", color: "var(--lx-ink-muted)" }}>
-                    <Th>Member</Th>
-                    <Th>Tier</Th>
-                    <Th>Cycles</Th>
-                    <Th>Balance</Th>
-                    <Th>Next fee</Th>
-                    <Th>Status</Th>
-                    <Th></Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const s = status(r);
-                    return (
-                      <tr key={r.member} style={{ borderTop: "1px solid var(--lx-line-soft)" }}>
-                        <Td><strong>#{String(r.member).padStart(4, "0")}</strong></Td>
-                        <Td>{tierOf(r.paidCycles)}</Td>
-                        <Td>{r.paidCycles}</Td>
-                        <Td>{ada(r.balanceLovelace)} ₳</Td>
-                        <Td>{ada(feeFor(r.paidCycles + 1))} ₳</Td>
-                        <Td><span style={{ color: s.tone }}>{s.label}</span></Td>
-                        <Td style={{ textAlign: "right" }}>
-                          <button className="lx-btn lx-btn--secondary" disabled={r.nextChargeMs > now}>
-                            <span className="lx-btn__label">Charge</span>
-                          </button>
-                        </Td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {loading ? (
+              <Empty>Reading vaults from Preprod…</Empty>
+            ) : error ? (
+              <Empty>
+                Could not read vaults. Set <code>NEXT_PUBLIC_BLOCKFROST_PROJECT_ID</code> and reload.
+              </Empty>
+            ) : vaults.length === 0 ? (
+              <Empty>No vaults on-chain yet. Subscriptions appear here once minted.</Empty>
+            ) : (
+              <div className="lx-scroller">
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9375rem" }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", color: "var(--lx-ink-muted)" }}>
+                      <Th>Member</Th>
+                      <Th>Tier</Th>
+                      <Th>Cycles</Th>
+                      <Th>Balance</Th>
+                      <Th>Next fee</Th>
+                      <Th>Status</Th>
+                      <Th></Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vaults.map((v) => {
+                      const s = statusOf(v, now);
+                      const chargeable = v.nextChargeMs <= now;
+                      return (
+                        <tr key={`${v.utxo.input.txHash}:${v.utxo.input.outputIndex}`} style={{ borderTop: "1px solid var(--lx-line-soft)" }}>
+                          <Td><strong>#{String(v.memberNumber).padStart(4, "0")}</strong></Td>
+                          <Td>{tierOf(v.paidCycles)}</Td>
+                          <Td>{v.paidCycles}</Td>
+                          <Td>{ada(v.balanceLovelace)} ₳</Td>
+                          <Td>{ada(feeFor(v.paidCycles + 1))} ₳</Td>
+                          <Td><span style={{ color: s.tone }}>{s.label}</span></Td>
+                          <Td style={{ textAlign: "right" }}>
+                            <button
+                              className="lx-btn lx-btn--secondary lx-btn--sm"
+                              disabled={!chargeable || !connected || pending}
+                              onClick={() => onCharge(v)}
+                            >
+                              <span className="lx-btn__label">Charge</span>
+                            </button>
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </section>
       </main>
+      {node}
     </>
   );
 }
 
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ padding: "var(--lx-s-7)", textAlign: "center", color: "var(--lx-ink-muted)", fontSize: "0.9375rem" }}>
+      {children}
+    </div>
+  );
+}
 function Th({ children }: { children?: React.ReactNode }) {
   return <th style={{ padding: "var(--lx-s-3) var(--lx-s-4)", fontWeight: 500 }}>{children}</th>;
 }

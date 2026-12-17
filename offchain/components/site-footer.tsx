@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { VaughnWordmark } from "./vaughn-wordmark";
+import { LxWordmark3D } from "@/shared/ui/site-chrome/lx-wordmark-3d";
 
 const columns = [
   {
@@ -71,7 +72,7 @@ export function SiteFooter() {
         </div>
 
         <div className="site-footer__wordmark" aria-hidden>
-          <VaughnWordmark size="xl" />
+          <LxWordmark3D />
         </div>
       </div>
     </footer>
