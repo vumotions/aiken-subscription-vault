@@ -3,12 +3,12 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Hero backdrop — volumetric smoke rendered on the GPU.
+ * Hero backdrop — volumetric smoke on the GPU.
  *
- * An SVG `feTurbulence` can only ever be a flat noise sheet: no depth, no
- * lighting, so it reads as grey wash. This is the real thing — domain-warped
- * 3D fbm sampled per pixel, shaded by the density gradient against a key
- * light, which is what gives the billows an interior and a lit edge.
+ * Budget matters more than fidelity here: smoke is low-frequency, so the pass
+ * runs at half resolution, three octaves, one extra sample for lighting and a
+ * 30fps cap. Upscaling costs nothing visible and cuts the per-frame work by
+ * roughly an order of magnitude versus a full-res, five-octave field.
  */
 export function VaultSmoke() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -16,7 +16,14 @@ export function VaultSmoke() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: false });
+    const gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      premultipliedAlpha: false,
+      powerPreference: "low-power",
+      depth: false,
+      stencil: false,
+    });
     if (!gl) return;
 
     const vert = `
@@ -25,50 +32,43 @@ export function VaultSmoke() {
     `;
 
     const frag = `
-      precision highp float;
+      precision mediump float;
       uniform vec2 uRes;
       uniform float uTime;
 
-      // --- value noise + fbm -------------------------------------------------
-      vec3 hash3(vec3 p) {
-        p = vec3(dot(p, vec3(127.1, 311.7, 74.7)),
-                 dot(p, vec3(269.5, 183.3, 246.1)),
-                 dot(p, vec3(113.5, 271.9, 124.6)));
-        return fract(sin(p) * 43758.5453123);
+      // Cheap 2D value noise — one hash per corner, no 3D lattice.
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
       }
 
-      float noise(vec3 x) {
-        vec3 i = floor(x), f = fract(x);
+      float noise(vec2 x) {
+        vec2 i = floor(x), f = fract(x);
         f = f * f * (3.0 - 2.0 * f);
-        float n000 = dot(hash3(i + vec3(0,0,0)) - 0.5, vec3(1.0));
-        float n100 = dot(hash3(i + vec3(1,0,0)) - 0.5, vec3(1.0));
-        float n010 = dot(hash3(i + vec3(0,1,0)) - 0.5, vec3(1.0));
-        float n110 = dot(hash3(i + vec3(1,1,0)) - 0.5, vec3(1.0));
-        float n001 = dot(hash3(i + vec3(0,0,1)) - 0.5, vec3(1.0));
-        float n101 = dot(hash3(i + vec3(1,0,1)) - 0.5, vec3(1.0));
-        float n011 = dot(hash3(i + vec3(0,1,1)) - 0.5, vec3(1.0));
-        float n111 = dot(hash3(i + vec3(1,1,1)) - 0.5, vec3(1.0));
-        return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-                   mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+        float a = hash(i);
+        float b = hash(i + vec2(1.0, 0.0));
+        float c = hash(i + vec2(0.0, 1.0));
+        float d = hash(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y) - 0.5;
       }
 
-      float fbm(vec3 p) {
-        float a = 0.5, s = 0.0;
-        for (int i = 0; i < 5; i++) {
-          s += a * noise(p);
-          p *= 2.03;
-          a *= 0.5;
-        }
+      // Three octaves is the floor at which billows still show an interior.
+      float fbm(vec2 p) {
+        float s = 0.0;
+        s += 0.500 * noise(p);
+        p *= 2.03;
+        s += 0.250 * noise(p);
+        p *= 2.01;
+        s += 0.125 * noise(p);
         return s;
       }
 
-      // Density field: fbm warped by another fbm — the warp is what turns
-      // noise into something that curls like smoke instead of tiling like fog.
+      // Large, slow masses — the reference reads as a heavily defocused photo
+      // of cloud, not thin wisps, so the field runs at a low spatial frequency
+      // and the warp is gentle.
       float density(vec2 uv, float t) {
-        vec3 q = vec3(uv * 2.4, t * 0.045);
-        vec3 w = vec3(fbm(q + 11.3), fbm(q + 27.1), fbm(q + 41.7));
-        float d = fbm(q + 1.9 * w + vec3(0.0, -t * 0.03, 0.0));
-        return d;
+        vec2 q = uv * 1.05 + vec2(0.0, -t * 0.012);
+        float w = fbm(q + 13.1);
+        return fbm(q + 1.15 * vec2(w, -w) + vec2(t * 0.006, 0.0));
       }
 
       void main() {
@@ -76,30 +76,24 @@ export function VaultSmoke() {
         float t = uTime;
 
         float d = density(uv, t);
-        // Lift into 0..1 and push contrast so billows have an edge.
-        float m = smoothstep(0.02, 0.42, d + 0.18);
+        // Broad, bright masses: the reference's cloud is near-white where it
+        // catches light, so the ramp opens early and saturates.
+        float m = smoothstep(-0.085, 0.16, d);
 
-        // Shade by the density gradient against a high key light — this is the
-        // step that makes it look volumetric instead of painted.
-        float e = 0.012;
-        float dx = density(uv + vec2(e, 0.0), t) - density(uv - vec2(e, 0.0), t);
-        float dy = density(uv + vec2(0.0, e), t) - density(uv - vec2(0.0, e), t);
-        vec3 n = normalize(vec3(-dx, -dy, 0.22));
-        vec3 L = normalize(vec3(-0.45, 0.75, 0.48));
-        float lambert = clamp(dot(n, L), 0.0, 1.0);
-        float lit = 0.26 + 0.92 * pow(lambert, 1.35);
+        // One offset sample gives the mass a lit side without a full gradient.
+        vec2 L = vec2(-0.55, 0.84);
+        float dl = density(uv + L * 0.045, t);
+        float lambert = clamp(0.5 + 7.0 * (d - dl), 0.0, 1.0);
+        float lit = 0.55 + 0.75 * lambert;
 
-        // Keep the centre clear so the headline stays legible, and fade out at
-        // the frame edge so the panel edge never shows a hard cut.
-        float r = length(uv * vec2(0.72, 1.12));
-        float centreClear = smoothstep(0.12, 0.72, r);
-        float edgeFade = 1.0 - smoothstep(0.95, 1.5, r);
+        // Keep a soft well behind the headline; fade before the panel edge.
+        float r = length(uv * vec2(0.66, 1.08));
+        float centreClear = 0.22 + 0.78 * smoothstep(0.08, 0.68, r);
+        float edgeFade = 1.0 - smoothstep(1.02, 1.6, r);
 
-        float a = m * lit * centreClear * edgeFade;
-        a = clamp(a, 0.0, 1.0) * 0.78;
-
-        // Cool-neutral smoke; slightly brighter where it is lit hardest.
-        vec3 col = mix(vec3(0.62, 0.64, 0.69), vec3(1.0), pow(lambert, 2.0) * 0.8);
+        float a = clamp(m * lit * centreClear * edgeFade, 0.0, 1.0) * 0.92;
+        // Neutral-warm cloud, bright toward the lit side.
+        vec3 col = mix(vec3(0.74, 0.745, 0.76), vec3(1.0, 0.995, 0.98), pow(lambert, 1.6));
         gl_FragColor = vec4(col * a, a);
       }
     `;
@@ -130,12 +124,12 @@ export function VaultSmoke() {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    // Cap the backing store: this is a soft, low-frequency effect, so a full
-    // DPR buffer costs fill rate it cannot visibly repay.
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.4);
+    // Reduced backing store, upscaled by CSS. 0.62 keeps the billow edges
+    // readable; below ~0.5 the upscale starts eating the lit rim.
+    const SCALE = 0.62;
     const resize = () => {
-      const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-      const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      const w = Math.max(1, Math.round(canvas.clientWidth * SCALE));
+      const h = Math.max(1, Math.round(canvas.clientHeight * SCALE));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -147,23 +141,36 @@ export function VaultSmoke() {
     ro.observe(canvas);
     resize();
 
-    // Only run while the hero is on screen, and never for reduced motion.
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let visible = true;
     const io = new IntersectionObserver(([e]) => (visible = !!e?.isIntersecting), { threshold: 0.01 });
     io.observe(canvas);
 
-    let raf = 0;
-    const start = performance.now();
-    const loop = () => {
-      if (visible) {
-        gl.uniform1f(uTime, reduced ? 12 : (performance.now() - start) / 1000);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
-      raf = requestAnimationFrame(loop);
-      if (reduced) cancelAnimationFrame(raf);
+    const draw = (time: number) => {
+      gl.uniform1f(uTime, time);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    loop();
+
+    if (reduced) {
+      // One static frame; no loop at all.
+      draw(12);
+      return () => {
+        ro.disconnect();
+        io.disconnect();
+      };
+    }
+
+    let raf = 0;
+    let last = 0;
+    const start = performance.now();
+    const FRAME_MS = 1000 / 30;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (!visible || now - last < FRAME_MS) return;
+      last = now;
+      draw((performance.now() - start) / 1000);
+    };
+    raf = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(raf);
