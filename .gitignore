@@ -1,0 +1,25 @@
+# Aiken
+/build/
+artifacts/
+*.sk
+*.vk
+*.addr
+
+# Node / Next.js (offchain)
+node_modules/
+.next/
+out/
+.env
+.env*.local
+offchain/node_modules/
+offchain/.next/
+
+# Wallet / secrets — NEVER commit
+*.skey
+*.vkey
+seed.txt
+mnemonic.txt
+
+# OS / editor
+.DS_Store
+*.log
