@@ -81,7 +81,7 @@ export function WalletConnect() {
           role="menu"
           style={{
             position: "absolute",
-            top: "calc(100% + 10px)",
+            top: "calc(100% + 6px)",
             right: 0,
             width: 280,
             padding: "var(--lx-s-2)",

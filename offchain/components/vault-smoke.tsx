@@ -76,24 +76,25 @@ export function VaultSmoke() {
         float t = uTime;
 
         float d = density(uv, t);
-        // Broad, bright masses: the reference's cloud is near-white where it
-        // catches light, so the ramp opens early and saturates.
-        float m = smoothstep(-0.085, 0.16, d);
+        // The reference's field is mostly lit cloud with dark gaps, not dark
+        // with occasional cloud — so the ramp opens well below zero and the
+        // bright end saturates to white.
+        float m = smoothstep(-0.16, 0.10, d);
 
         // One offset sample gives the mass a lit side without a full gradient.
         vec2 L = vec2(-0.55, 0.84);
-        float dl = density(uv + L * 0.045, t);
-        float lambert = clamp(0.5 + 7.0 * (d - dl), 0.0, 1.0);
-        float lit = 0.55 + 0.75 * lambert;
+        float dl = density(uv + L * 0.05, t);
+        float lambert = clamp(0.5 + 6.0 * (d - dl), 0.0, 1.0);
+        float lit = 0.72 + 0.62 * lambert;
 
-        // Keep a soft well behind the headline; fade before the panel edge.
-        float r = length(uv * vec2(0.66, 1.08));
-        float centreClear = 0.22 + 0.78 * smoothstep(0.08, 0.68, r);
-        float edgeFade = 1.0 - smoothstep(1.02, 1.6, r);
+        // A gentle well behind the headline — enough for contrast, not a hole.
+        float r = length(uv * vec2(0.62, 1.02));
+        float centreClear = 0.46 + 0.54 * smoothstep(0.05, 0.62, r);
+        float edgeFade = 1.0 - smoothstep(1.12, 1.75, r);
 
-        float a = clamp(m * lit * centreClear * edgeFade, 0.0, 1.0) * 0.92;
-        // Neutral-warm cloud, bright toward the lit side.
-        vec3 col = mix(vec3(0.74, 0.745, 0.76), vec3(1.0, 0.995, 0.98), pow(lambert, 1.6));
+        float a = clamp(m * lit * centreClear * edgeFade, 0.0, 1.0);
+        // Neutral cloud that reaches true white where it catches the key.
+        vec3 col = mix(vec3(0.80, 0.805, 0.82), vec3(1.0), pow(lambert, 1.4));
         gl_FragColor = vec4(col * a, a);
       }
     `;
