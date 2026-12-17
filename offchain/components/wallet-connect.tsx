@@ -30,7 +30,7 @@ export function WalletConnect() {
   return (
     <div style={{ position: "relative" }}>
       <button
-        className="lx-btn lx-btn--primary"
+        className="lx-btn lx-btn--glass"
         data-pending={connecting ? "true" : "false"}
         onClick={() => setOpen((o) => !o)}
       >

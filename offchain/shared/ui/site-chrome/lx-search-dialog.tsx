@@ -142,7 +142,7 @@ export function LxSearchDialog({
       <dialog
         ref={dialog}
         className="lx-search-dialog"
-        aria-label="Search AWE"
+        aria-label="Search Vault"
         onClose={() => trigger.current?.focus({ preventScroll: true })}
         onKeyDown={(event) => {
           if (event.key !== "Escape" || event.nativeEvent.isComposing) return
@@ -159,8 +159,8 @@ export function LxSearchDialog({
             <input
               ref={input}
               type="search"
-              placeholder="Search apps, articles and resources…"
-              aria-label="Search apps, articles and resources"
+              placeholder="Search actions, pages, protocol…"
+              aria-label="Search the vault"
               autoComplete="off"
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
@@ -235,7 +235,7 @@ export function LxSearchDialog({
                 <p role="status">No results for “{query.trim()}”</p>
               ) : (
                 <>
-                  <p>Find a Shopify app or guide.</p>
+                  <p>Search actions, pages and protocol.</p>
                   <div className="lx-search-dialog__suggestions">
                     {suggestions.map((suggestion) => (
                       <button
