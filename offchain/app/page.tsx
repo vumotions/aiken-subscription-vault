@@ -98,12 +98,9 @@ export default function PortalPage() {
         "this is the provider's wallet — subscribe from a member wallet, then collect here on the Provider page.",
       );
     run(async () => {
-      let body = Date.now().toString(16);
-      if (body.length % 2) body = "0" + body;
       const { subscribe } = await import("@/lib/tx");
       const hash = await subscribe(wallet, {
         memberNumber: Date.now() % 100_000,
-        tokenBodyHex: body,
         providerAddress: PROVIDER_ADDRESS,
       });
       return hash;

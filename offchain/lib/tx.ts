@@ -12,6 +12,7 @@
 //  - subscribe locks `depositLovelace` in the vault (default 10₳) alongside the
 //    reference NFT, and pays the first cycle (10₳) to the provider up front.
 
+import { blake2b } from "@meshsdk/core-cst";
 import {
   type Asset,
   type UTxO,
@@ -64,13 +65,9 @@ async function signFull(wallet: VaultWallet, unsignedTx: string): Promise<string
   return wallet.signTx(unsignedTx, true);
 }
 
-import { koiosBase, newTxBuilder, newTxBuilderNoEval } from "./provider";
-import {
-  POLICY_ID,
-  PLUTUS_SCRIPT,
-  VAULT_ADDRESS,
-  REWARD_ADDRESS,
-} from "./blueprint";
+import { koiosBase, newTxBuilder } from "./provider";
+import { REF_SCRIPTS } from "./script-ids";
+import { POLICY_ID, VAULT_ADDRESS, REWARD_ADDRESS } from "./blueprint";
 import {
   vaultDatum,
   parseVaultDatum,
@@ -86,13 +83,21 @@ import {
 import {
   BASE_FEE_LOVELACE,
   CYCLE_INTERVAL_MS,
+  MIN_TOPUP_LOVELACE,
   NETWORK_ID,
   feeFor,
   refAssetName,
   userAssetName,
 } from "./constants";
 
-const SCRIPT_CBOR = PLUTUS_SCRIPT.code;
+// Every script witness points at a published reference script (see
+// `pnpm vault deploy-refs`) instead of carrying the bytecode. The ledger then
+// charges 15 lovelace per referenced script byte instead of 44 per tx byte,
+// and the tx shrinks by the whole script: the largest fee cut of all. Spends
+// reference only the vault script; mints and the batch withdrawal reference
+// only member_nft, so TopUp and Charge never pay for the policy's bytes.
+const VAULT_REF = REF_SCRIPTS.vault;
+const MEMBER_REF = REF_SCRIPTS.member;
 
 const lovelace = (n: number): Asset => ({
   unit: "lovelace",
@@ -101,7 +106,6 @@ const lovelace = (n: number): Asset => ({
 
 /** Full asset unit (policyId ++ assetNameHex) of the member NFTs. */
 const refUnit = (body: string): string => POLICY_ID + refAssetName(body);
-const userUnit = (body: string): string => POLICY_ID + userAssetName(body);
 
 /** Lovelace held by a UTxO. */
 function lovelaceOf(utxo: UTxO): number {
@@ -132,6 +136,27 @@ function enterpriseAddress(vkh: string): string {
  */
 const TIP_SAFETY_SLOTS = 20; // ~20s behind the reported tip
 
+// Upper validity bound, in slots after the lower one. The validators accept
+// a range of at most 5 minutes (so "now" cannot be backdated); 4 leaves room.
+const VALIDITY_SLOTS = 240;
+
+/** Token body for a seed input: the first 16 bytes of blake2b-256 over the
+ *  output index byte followed by the tx id (mirrors types.ak token_body_of). */
+function tokenBodyOf(txHash: string, outputIndex: number): string {
+  const msg = outputIndex.toString(16).padStart(2, "0") + txHash;
+  return String(blake2b.hash(msg as Parameters<typeof blake2b.hash>[0], 32)).slice(0, 32);
+}
+
+/** A wallet UTxO to seed the token body: pure ADA (so it adds no asset bytes)
+ *  and an output index that fits the one byte the derivation uses. */
+function pickSeed(utxos: UTxO[]): UTxO {
+  const ok = utxos.filter((u) => u.input.outputIndex < 256);
+  const pure = ok.filter((u) => u.output.amount.length === 1);
+  const seed = (pure.length ? pure : ok).sort((a, b) => lovelaceOf(b) - lovelaceOf(a))[0];
+  if (!seed) throw new Error("subscribe: the wallet has no spendable UTxO");
+  return seed;
+}
+
 async function nowAligned(): Promise<{ ms: number; slot: number }> {
   const res = await fetch(`${koiosBase()}/tip`);
   const [tip] = (await res.json()) as [{ abs_slot: number }];
@@ -154,18 +179,22 @@ export async function subscribe(
   wallet: VaultWallet,
   params: {
     memberNumber: number;
-    tokenBodyHex: string;
     providerAddress: string;
     depositLovelace?: number;
   },
 ): Promise<string> {
-  const { memberNumber, tokenBodyHex, providerAddress } = params;
+  const { memberNumber, providerAddress } = params;
   const depositLovelace = params.depositLovelace ?? BASE_FEE_LOVELACE;
 
   const changeAddress = await changeAddressOf(wallet);
   const subscriberVkh = deserializeAddress(changeAddress).pubKeyHash;
   const providerVkh = deserializeAddress(providerAddress).pubKeyHash;
   const utxos = await getParsedUtxos(wallet);
+
+  // The token body must derive from an input this tx spends (the policy
+  // checks it), which makes every membership's NFT names unique on-chain.
+  const seed = pickSeed(utxos);
+  const tokenBodyHex = tokenBodyOf(seed.input.txHash, seed.input.outputIndex);
 
   const { ms: nowMs, slot } = await nowAligned();
   const datum: VaultDatum = {
@@ -180,15 +209,16 @@ export async function subscribe(
 
   const tx = newTxBuilder();
   tx
+    .txIn(seed.input.txHash, seed.input.outputIndex, seed.output.amount, seed.output.address)
     // Mint Reference (100) + User (222) pair under the vault policy.
     .mintPlutusScriptV3()
     .mint("1", POLICY_ID, refAssetName(tokenBodyHex))
-    .mintingScript(SCRIPT_CBOR)
-    .mintRedeemerValue(rSubscribe())
+    .mintTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
+    .mintRedeemerValue(rSubscribe(seed.input.txHash, seed.input.outputIndex))
     .mintPlutusScriptV3()
     .mint("1", POLICY_ID, userAssetName(tokenBodyHex))
-    .mintingScript(SCRIPT_CBOR)
-    .mintRedeemerValue(rSubscribe())
+    .mintTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
+    .mintRedeemerValue(rSubscribe(seed.input.txHash, seed.input.outputIndex))
     // Vault output: deposit + Reference NFT + inline datum (paid_cycles = 1).
     .txOut(VAULT_ADDRESS, [
       lovelace(depositLovelace),
@@ -197,9 +227,11 @@ export async function subscribe(
     .txOutInlineDatumValue(vaultDatum(datum))
     // First cycle paid to the provider up front.
     .txOut(providerAddress, [lovelace(BASE_FEE_LOVELACE)])
-    // User NFT to the subscriber.
-    .txOut(changeAddress, [{ unit: userUnit(tokenBodyHex), quantity: "1" }])
     .invalidBefore(slot)
+    .invalidHereafter(slot + VALIDITY_SLOTS)
+    // The User NFT is not given an output of its own: as minted value nobody
+    // else claims, it lands in the subscriber's change output. One output
+    // fewer saves its bytes in the fee and the min-ADA it would have locked.
     .changeAddress(changeAddress)
     .selectUtxosFrom(utxos);
 
@@ -213,6 +245,7 @@ export async function topUp(
   vaultUtxo: UTxO,
   addLovelace: number,
 ): Promise<string> {
+  if (addLovelace < MIN_TOPUP_LOVELACE) throw new Error("top-up: at least 1 ADA");
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
   const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
@@ -226,7 +259,7 @@ export async function topUp(
       vaultUtxo.output.amount,
       vaultUtxo.output.address,
     )
-    .txInScript(SCRIPT_CBOR)
+    .spendingTxInReference(VAULT_REF.txHash, VAULT_REF.outputIndex)
     .txInInlineDatumPresent()
     .txInRedeemerValue(rTopUp())
     // Continuing output: same datum + Reference NFT, value grown.
@@ -269,7 +302,7 @@ export async function charge(
       vaultUtxo.output.amount,
       vaultUtxo.output.address,
     )
-    .txInScript(SCRIPT_CBOR)
+    .spendingTxInReference(VAULT_REF.txHash, VAULT_REF.outputIndex)
     .txInInlineDatumPresent()
     .txInRedeemerValue(rCharge())
     // Continuing vault: cycle bumped, fee removed, Reference NFT kept.
@@ -282,6 +315,7 @@ export async function charge(
     .txOut(enterpriseAddress(vault.provider), [lovelace(fee)])
     .requiredSignerHash(vault.provider)
     .invalidBefore(slot)
+    .invalidHereafter(slot + VALIDITY_SLOTS)
     .changeAddress(changeAddress)
     .selectUtxosFrom(utxos);
 
@@ -307,17 +341,17 @@ export async function cancel(
       vaultUtxo.output.amount,
       vaultUtxo.output.address,
     )
-    .txInScript(SCRIPT_CBOR)
+    .spendingTxInReference(VAULT_REF.txHash, VAULT_REF.outputIndex)
     .txInInlineDatumPresent()
     .txInRedeemerValue(rCancel())
     // Burn the Reference + User pair.
     .mintPlutusScriptV3()
     .mint("-1", POLICY_ID, refAssetName(vault.tokenBody))
-    .mintingScript(SCRIPT_CBOR)
+    .mintTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
     .mintRedeemerValue(rBurnPair())
     .mintPlutusScriptV3()
     .mint("-1", POLICY_ID, userAssetName(vault.tokenBody))
-    .mintingScript(SCRIPT_CBOR)
+    .mintTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
     .mintRedeemerValue(rBurnPair())
     .requiredSignerHash(vault.subscriber)
     // Remaining ADA refunds to the canceller via change.
@@ -329,11 +363,12 @@ export async function cancel(
 
 // --- Batch Collect (Withdraw-Zero) -----------------------------------------
 
-// Budgets for Batch Collect's redeemers, sized with headroom over what the
-// confirmed 3-vault batch actually used on Preprod (spend ≈ 60k mem / 25M
-// steps each, withdraw ≈ 870k mem / 306M steps).
-const BATCH_SPEND_UNITS = { mem: 1_000_000, steps: 400_000_000 };
-const BATCH_WITHDRAW_UNITS = { mem: 1_500_000, steps: 600_000_000 };
+/** Ledger order of inputs: by tx hash, then output index. Hex of equal
+ *  length compares like the bytes it encodes. */
+function byOutputRef(a: UTxO, b: UTxO): number {
+  if (a.input.txHash !== b.input.txHash) return a.input.txHash < b.input.txHash ? -1 : 1;
+  return a.input.outputIndex - b.input.outputIndex;
+}
 
 export async function batchCollect(
   wallet: VaultWallet,
@@ -345,12 +380,14 @@ export async function batchCollect(
   const utxos = await getParsedUtxos(wallet);
   const { ms: nowMs, slot } = await nowAligned();
 
-  const tx = newTxBuilderNoEval();
+  const tx = newTxBuilder();
 
-  // Spend every vault with the batch redeemer; the withdraw validator checks all.
+  // Spend every vault with the batch redeemer; the withdraw validator checks
+  // all of them in one pass, pairing each vault input with the output at the
+  // same position. So the continuing outputs go first, in ledger input order.
   let totalFee = 0;
   let providerVkh = "";
-  for (const u of vaultUtxos) {
+  for (const u of [...vaultUtxos].sort(byOutputRef)) {
     const vault = parseVaultDatum(u.output.plutusData!);
     providerVkh = vault.provider;
     const newCycles = vault.paidCycles + 1;
@@ -364,9 +401,9 @@ export async function batchCollect(
     tx
       .spendingPlutusScriptV3()
       .txIn(u.input.txHash, u.input.outputIndex, u.output.amount, u.output.address)
-      .txInScript(SCRIPT_CBOR)
+      .spendingTxInReference(VAULT_REF.txHash, VAULT_REF.outputIndex)
       .txInInlineDatumPresent()
-      .txInRedeemerValue(rChargeViaBatch(), "Mesh", BATCH_SPEND_UNITS)
+      .txInRedeemerValue(rChargeViaBatch())
       .txOut(VAULT_ADDRESS, [
         lovelace(lovelaceOf(u) - fee),
         { unit: refUnit(vault.tokenBody), quantity: "1" },
@@ -378,12 +415,13 @@ export async function batchCollect(
     // The withdraw-zero that runs the central validation once.
     .withdrawalPlutusScriptV3()
     .withdrawal(REWARD_ADDRESS, "0")
-    .withdrawalScript(SCRIPT_CBOR)
-    .withdrawalRedeemerValue(rCollect(), "Mesh", BATCH_WITHDRAW_UNITS)
-    // Total fees to the provider.
+    .withdrawalTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
+    .withdrawalRedeemerValue(rCollect())
+    // Total fees to the provider, after every continuing vault output.
     .txOut(enterpriseAddress(providerVkh), [lovelace(totalFee)])
     .requiredSignerHash(providerVkh)
     .invalidBefore(slot)
+    .invalidHereafter(slot + VALIDITY_SLOTS)
     .changeAddress(changeAddress)
     .selectUtxosFrom(utxos);
 

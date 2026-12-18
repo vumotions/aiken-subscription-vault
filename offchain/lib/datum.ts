@@ -6,7 +6,7 @@ import { mConStr, mConStr0, mConStr1, deserializeDatum } from "@meshsdk/core";
 export type VaultDatum = {
   provider: string; // vkh hex
   subscriber: string; // vkh hex
-  policy: string; // policy id hex (== script hash)
+  policy: string; // Member-NFT policy id hex (== member_nft script hash)
   tokenBody: string; // shared CIP-68 body hex
   memberNumber: number;
   paidCycles: number;
@@ -53,8 +53,13 @@ export const rChargeViaBatch = () => mConStr(2, []);
 export const rCancel = () => mConStr(3, []);
 
 // MintRedeemer: Subscribe | BurnPair
-export const rSubscribe = () => mConStr0([]);
+/** Subscribe { seed: OutputReference }; a V3 OutputReference is Constr 0 [tx id, index]. */
+export const rSubscribe = (seedTxHash: string, seedIndex: number) =>
+  mConStr0([mConStr0([seedTxHash, seedIndex])]);
 export const rBurnPair = () => mConStr1([]);
 
 // BatchRedeemer: Collect
 export const rCollect = () => mConStr0([]);
+
+// Stake-registration redeemer for member_nft's `publish` handler (unchecked).
+export const rPublish = () => mConStr0([]);

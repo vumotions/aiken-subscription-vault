@@ -16,6 +16,8 @@ export const CIP68_USER_LABEL = "000de140"; // (222) user token
 // One billing cycle = 10 minutes (ms). Base fee = 10 ADA (lovelace).
 export const CYCLE_INTERVAL_MS = 600_000;
 export const BASE_FEE_LOVELACE = 10_000_000;
+// Smallest TopUp the vault accepts (types.ak min_topup_lovelace).
+export const MIN_TOPUP_LOVELACE = 1_000_000;
 
 export type Tier = "Bronze" | "Silver" | "Gold";
 
