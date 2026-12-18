@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 // experiments it needs and transpile the packages for the Next bundler.
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Let the dev server answer through a Cloudflare quick tunnel (shared
+  // previews); Next blocks cross-origin dev resources otherwise.
+  allowedDevOrigins: ["*.trycloudflare.com"],
   transpilePackages: ["@meshsdk/core", "@meshsdk/react", "@meshsdk/common"],
   // Turbopack (Next 16 default) resolves pnpm's non-hoisted layout and WASM
   // natively, which webpack trips over for libsodium's relative .mjs import.
