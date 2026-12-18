@@ -226,11 +226,14 @@ function WalletList({ onPicked }: { onPicked: () => void }) {
   );
 }
 
-/** Centered wallet modal for in-page CTAs ("Connect wallet to subscribe",
- *  Top up, Cancel, Charge…). Opening the header dropdown from the middle of
- *  the page meant a jump to the top corner, away from where the user acted. */
+/** Centered wallet modal for in-page CTAs. Built on getlayers' own modal
+ *  language (`.modal-backdrop` / `.modal-panel` / `.modal-body` values read
+ *  off their stylesheet) rather than an enlarged copy of the header dropdown:
+ *  an aurora stage up top, a real title block, and wallets as a tile grid
+ *  with installed wallets lifted to the front. */
 export function WalletModal() {
-  const { connected, connecting } = useWallet();
+  const installed = useWalletList();
+  const { connected, connecting, connect } = useWallet();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -257,21 +260,76 @@ export function WalletModal() {
 
   if (!open) return null;
 
+  const tiles = KNOWN_WALLETS.map((k) => {
+    const found = installed.find((w) => w.name === k.key || w.name.toLowerCase() === k.label.toLowerCase());
+    return { ...k, found, art: found?.icon ?? k.icon };
+  }).sort((a, b) => Number(Boolean(b.found)) - Number(Boolean(a.found)));
+  const detected = tiles.filter((t) => t.found).length;
+
   return (
     <div className="wm" role="dialog" aria-modal="true" aria-labelledby="wm-title" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
       <div className="wm__panel">
-        <div className="wm__head">
-          <div>
-            <h2 id="wm-title" className="wm__title">{connecting ? "Connecting…" : "Connect a wallet"}</h2>
-            <p className="wm__sub">Any CIP-30 wallet set to Preprod. You sign every transaction in the wallet.</p>
+        <button className="wm__close" aria-label="Close" onClick={() => setOpen(false)}>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+
+        <div className="wm__stage" aria-hidden>
+          <div className="wm__orbit">
+            <span className="wm__ring wm__ring--1" />
+            <span className="wm__ring wm__ring--2" />
+            <span className="wm__ring wm__ring--3" />
+            <span className="wm__core">
+              <svg viewBox="0 0 16 16" fill="none">
+                <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.4" stroke="currentColor" strokeWidth="1.4" />
+                <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.4" />
+              </svg>
+            </span>
+            {tiles.slice(0, 3).map((t, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={t.key} className={`wm__sat wm__sat--${i + 1}`} src={t.art} alt="" />
+            ))}
           </div>
-          <button className="wm__close" aria-label="Close" onClick={() => setOpen(false)}>
-            <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
         </div>
-        <WalletList onPicked={() => undefined} />
+
+        <div className="wm__body">
+          <span className="mb-eyebrow mb-eyebrow--sm">Cardano · Preprod · CIP-30</span>
+          <h2 id="wm-title" className="wm__title">{connecting ? "Connecting…" : "Connect your wallet"}</h2>
+          <p className="wm__desc">
+            Your wallet signs every transaction — the vault never holds your keys. Make sure it&apos;s set to <strong>Preprod</strong>.
+          </p>
+
+          <ul className="wm__grid">
+            {tiles.map((t) =>
+              t.found ? (
+                <li key={t.key}>
+                  <button className="wm__tile" data-ready="" onClick={() => connect(t.found!.name)} disabled={connecting}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={t.art} alt="" />
+                    <span className="wm__tile-name">{t.label}</span>
+                    <span className="wm__tile-state">Detected</span>
+                  </button>
+                </li>
+              ) : (
+                <li key={t.key}>
+                  <a className="wm__tile" href={t.install} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={t.art} alt="" />
+                    <span className="wm__tile-name">{t.label}</span>
+                    <span className="wm__tile-state">Install ↗</span>
+                  </a>
+                </li>
+              ),
+            )}
+          </ul>
+
+          <p className="wm__foot">
+            {detected > 0
+              ? `${detected} wallet${detected > 1 ? "s" : ""} detected in this browser.`
+              : "No wallet detected — install one, then reload this page."}
+          </p>
+        </div>
       </div>
     </div>
   );

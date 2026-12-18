@@ -4,7 +4,8 @@
    inset media well, two cards per row, rows of equal height. */
 
 .mb,
-.hiw {
+.hiw,
+.wm {
   --mb-card-bg: #ffffff07;
   --mb-aurora: radial-gradient(120% 90% at 0% 0%, #feeae10b, transparent 55%),
     radial-gradient(120% 90% at 100% 100%, #c0cef20a, transparent 60%);
@@ -377,49 +378,184 @@
   .hiw-grid::before, .hiw-node { display: none; }
 }
 
-/* Wallet modal — centered over a dimmed, blurred page; same panel surface as
-   the header dropdown so the two read as one component. */
+/* Wallet modal — getlayers' modal language (values read from their
+   stylesheet: .modal-backdrop rgba(5,5,5,.72), .modal-panel glass tint over
+   #060606 + soft border + 0 30px 80px -30px shadow, .modal-title 1.7rem/600,
+   .modal-close 2.2rem ring), with an aurora stage and a tile grid on top. */
 .wm {
   position: fixed;
   inset: 0;
   z-index: 120;
-  display: grid;
-  place-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   padding: 1.5rem;
-  background: rgb(0 0 0 / 55%);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  animation: wm-fade 0.16s ease-out;
+  background: rgb(5 5 5 / 72%);
+  animation: wm-fade 0.18s ease-out;
 }
 .wm__panel {
-  width: min(26rem, 100%);
-  padding: 0.6rem;
+  position: relative;
+  width: min(34rem, 100%);
+  max-height: calc(100dvh - 3rem);
+  overflow: hidden auto;
   border: 1px solid #ffffff14;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgb(26 26 28 / 98%), rgb(18 18 20 / 98%));
-  box-shadow: inset 0 1px 0 0 #ffffff0f, 0 32px 80px -24px rgb(0 0 0 / 80%);
-  display: grid;
-  gap: 0.4rem;
-  animation: wm-rise 0.22s cubic-bezier(0.22, 0.6, 0.32, 1);
+  border-radius: 24px;
+  background: linear-gradient(#ffffff0b, #ffffff0b), #060606;
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 90%);
+  animation: wm-rise 0.26s cubic-bezier(0.22, 0.6, 0.32, 1);
 }
-.wm__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 0.7rem 0.7rem 0.5rem; }
-.wm__title { margin: 0; font-family: var(--lx-font-display); font-size: 1.15rem; font-weight: 500; letter-spacing: -0.012em; color: #f5f5f5; }
-.wm__sub { margin: 0.3rem 0 0; font-size: 0.85rem; line-height: 1.5; color: #a6a6a6; }
 .wm__close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid #ffffff14;
+  border-radius: 999px;
+  color: #f5f5f5;
+  background: rgb(9 9 9 / 60%);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.wm__close:hover { background: rgb(40 40 40 / 70%); }
+.wm__close svg { width: 0.95rem; height: 0.95rem; }
+
+/* Stage: an aurora band with the vault at the center and the first wallets
+   orbiting it — the modal's one visual moment. */
+.wm__stage {
+  position: relative;
+  height: 11.5rem;
+  overflow: hidden;
+  border-bottom: 1px solid #ffffff14;
+  background:
+    radial-gradient(60% 90% at 30% 10%, #ffbea224, transparent 60%),
+    radial-gradient(55% 90% at 75% 20%, #a2b7f526, transparent 62%),
+    radial-gradient(80% 60% at 50% 120%, #d4d9e414, transparent 70%),
+    #0b0b0c;
+}
+.wm__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, #0b0b0c);
+  pointer-events: none;
+}
+.wm__orbit { position: absolute; left: 50%; top: 52%; width: 0; height: 0; }
+.wm__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  border: 1px solid #ffffff17;
+  transform: translate(-50%, -50%);
+}
+.wm__ring--1 { width: 5rem; height: 5rem; }
+.wm__ring--2 { width: 9.5rem; height: 9.5rem; border-color: #ffffff10; }
+.wm__ring--3 { width: 15rem; height: 15rem; border-color: #ffffff0a; border-style: dashed; }
+.wm__core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   display: grid;
   place-items: center;
-  flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: 999px;
-  color: #a6a6a6;
-  background: #ffffff0d;
-  box-shadow: inset 0 1px 0 0 #ffffff0f;
-  cursor: pointer;
+  width: 3.1rem;
+  height: 3.1rem;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  color: #f5f5f5;
+  background:
+    radial-gradient(90% 70% at 50% 115%, #ffbea238, transparent 72%),
+    linear-gradient(180deg, #ffffff1f 0%, #ffffff08 100%), #111;
+  box-shadow: inset 0 1px 0 0 #ffffff1f, inset 0 0 0 1px #ffffff12, 0 0 36px -6px #ffbea255;
 }
-.wm__close:hover { color: #f5f5f5; background: #ffffff17; }
-.wm__close svg { width: 0.9rem; height: 0.9rem; }
+.wm__core svg { width: 1.45rem; height: 1.45rem; }
+.wm__sat {
+  position: absolute;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0.35rem;
+  border-radius: 11px;
+  object-fit: contain;
+  background: #151517;
+  box-shadow: inset 0 1px 0 0 #ffffff14, inset 0 0 0 1px #ffffff10, 0 8px 22px -10px #000;
+  transform: translate(-50%, -50%);
+  animation: wm-float 5.5s ease-in-out infinite;
+}
+.wm__sat--1 { left: -4.75rem; top: -1.4rem; }
+.wm__sat--2 { left: 4.9rem; top: -2.1rem; animation-delay: -1.8s; }
+.wm__sat--3 { left: 3.2rem; top: 3.1rem; animation-delay: -3.4s; }
+
+.wm__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.95rem; padding: 1.4rem 2rem 1.8rem; }
+.wm__title {
+  margin: 0;
+  font-family: var(--lx-font-display);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #f5f5f5;
+}
+.wm__desc { margin: -0.35rem 0 0; font-size: 1rem; line-height: 1.6; color: #a6a6a6; }
+.wm__desc strong { color: #f5f5f5; font-weight: inherit; }
+
+.wm__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wm__grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.wm__tile {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem 0.6rem 0.6rem;
+  border: 1px solid #ffffff12;
+  border-radius: 14px;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: #a6a6a6;
+  background: #ffffff06;
+  box-shadow: inset 0 1px 0 0 #ffffff0a;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.wm__tile:hover { border-color: #ffffff29; background: #ffffff0d; color: #f5f5f5; }
+.wm__tile img {
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0.3rem;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #ffffff0d;
+  box-shadow: inset 0 0 0 1px #ffffff0f;
+}
+.wm__tile-name { flex: 1; min-width: 0; font-size: 0.95rem; font-weight: 500; color: #e6e6e6; }
+.wm__tile-state { font-family: var(--lx-font-mono); font-size: 0.68rem; color: #868686; white-space: nowrap; }
+/* Installed wallet: the one action that matters, so it carries the accent. */
+.wm__tile[data-ready] {
+  border-color: #86e3b540;
+  background: linear-gradient(180deg, #86e3b510, #86e3b504);
+  box-shadow: inset 0 1px 0 0 #ffffff12, 0 0 0 3px #86e3b50d;
+}
+.wm__tile[data-ready]:hover { border-color: #86e3b5a0; }
+.wm__tile[data-ready] .wm__tile-name { color: #f5f5f5; }
+.wm__tile[data-ready] .wm__tile-state { color: #86e3b5; }
+.wm__tile:disabled { opacity: 0.6; cursor: progress; }
+
+.wm__foot { margin: 0.1rem 0 0; font-family: var(--lx-font-mono); font-size: 0.72rem; color: #868686; }
+
 @keyframes wm-fade { from { opacity: 0; } }
-@keyframes wm-rise { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
-@media (prefers-reduced-motion: reduce) { .wm, .wm__panel { animation: none; } }
+@keyframes wm-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+@keyframes wm-float { 50% { transform: translate(-50%, calc(-50% - 5px)); } }
+@media (prefers-reduced-motion: reduce) { .wm, .wm__panel, .wm__sat { animation: none; } }
+@media (max-width: 30rem) { .wm__grid { grid-template-columns: minmax(0, 1fr); } .wm__body { padding: 1.2rem 1.2rem 1.4rem; } }
