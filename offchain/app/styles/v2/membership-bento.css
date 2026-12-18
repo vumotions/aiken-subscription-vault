@@ -893,7 +893,38 @@
 .wm__status[data-kind="done"] .wm__badge { --badge: #86e3b5; }
 .wm__status[data-kind="error"] .wm__badge { --badge: #ff7676; }
 .wm__badge svg { width: 1rem; height: 1rem; }
-.wm__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 0.6rem; }
+.wm__actions { display: flex; gap: 0.6rem; width: 100%; max-width: 24rem; margin-top: 0.8rem; }
+/* getlayers' .modal-btn pair: equal pills, silver-gradient primary with dark
+   ink, hairline-glass secondary. */
+.wm-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1.3rem;
+  border-radius: 999px;
+  font-family: var(--lx-font-display);
+  font-size: 1rem;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.wm-btn--primary {
+  border: 0;
+  color: #060606;
+  background: linear-gradient(150deg, #e8eaef 0%, #bcc0ca 52%, #e8eaef 100%);
+  box-shadow: inset 0 1px 0 0 #fffffff2, 0 8px 22px -12px #96aab46b;
+}
+.wm-btn--primary:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 0 #fff, 0 10px 28px -10px #96aab48c; }
+.wm-btn--secondary {
+  border: 1px solid #ffffff14;
+  color: #f5f5f5;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 1px 0 #ffffff14;
+}
+.wm-btn--secondary:hover { border-color: #ffffff2e; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 1px 1px 0 #ffffff24, inset 0 -12px 28px -16px #96aab46b; }
 @keyframes wm-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .wm__mark-ring { animation: none; } }
 

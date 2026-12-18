@@ -435,14 +435,14 @@ export function WalletModal() {
 
             {view.kind !== "done" ? (
               <div className="wm__actions">
+                <button className="wm-btn wm-btn--secondary" onClick={() => setView({ kind: "list" })}>
+                  Choose another wallet
+                </button>
                 {view.kind === "error" || slow ? (
-                  <button className="lx-btn lx-btn--glass lx-btn--sm" onClick={() => start(view.key)}>
-                    <span className="lx-btn__label">Try again</span>
+                  <button className="wm-btn wm-btn--primary" onClick={() => start(view.key)}>
+                    Try again
                   </button>
                 ) : null}
-                <button className="lx-btn lx-btn--ghost lx-btn--sm" onClick={() => setView({ kind: "list" })}>
-                  <span className="lx-btn__label">Choose another wallet</span>
-                </button>
               </div>
             ) : null}
           </div>
