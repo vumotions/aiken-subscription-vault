@@ -58,7 +58,14 @@ function Ring({
   size?: string;
   label: string;
 }) {
-  const f = Math.max(0, Math.min(1, fraction));
+  const target = Math.max(0, Math.min(1, fraction));
+  // Start empty and fill on the next frame, so every arrival of data reads as
+  // a ring filling forward — never a full ring unwinding to a smaller value.
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setF(target));
+    return () => cancelAnimationFrame(id);
+  }, [target]);
   // A clock reads "mm:ss" — five glyphs need a smaller face than a score.
   const long = typeof value === "string" && value.length > 3;
   const vars = { ...(size ? { "--ring": size } : {}), ...(long ? { "--value-scale": 0.2 } : {}) } as React.CSSProperties;
@@ -67,6 +74,7 @@ function Ring({
       <svg viewBox="0 0 100 100" aria-hidden>
         <circle className="mb-ring__track" cx="50" cy="50" r="46" pathLength={100} />
         <circle className="mb-ring__arc" cx="50" cy="50" r="46" pathLength={100} strokeDasharray="100 100" strokeDashoffset={100 - f * 100} />
+        <circle className="mb-ring__scan" cx="50" cy="50" r="46" pathLength={100} strokeDasharray="18 82" />
       </svg>
       <span className="mb-ring__value" aria-hidden>
         {value}
@@ -143,6 +151,7 @@ const IconVault = (
 export function MembershipBento({
   data,
   live,
+  loading = false,
   connected,
   busy,
   onSubscribe,
@@ -151,6 +160,8 @@ export function MembershipBento({
 }: {
   data: MembershipData;
   live: boolean;
+  /** Wallet connected (or restoring) but its vault not read yet: skeletons, empty rings. */
+  loading?: boolean;
   connected: boolean;
   /** Label of the action awaiting a signature ("Subscribe" | "Top up" | "Cancel"). */
   busy: string | null;
@@ -176,31 +187,31 @@ export function MembershipBento({
   const user = CIP68_USER_LABEL + data.tokenBody;
 
   return (
-    <div className="mb">
+    <div className="mb" data-loading={loading ? "" : undefined} aria-busy={loading}>
       <div className="mb-head">
         <div>
           <span className="mb-eyebrow">Your membership</span>
           <h2 className="mb-title">One vault. Every cycle paid on-chain.</h2>
         </div>
         <p className="mb-head__note">
-          {live ? "Live vault — read from Preprod." : connected ? "No vault yet — subscribe to mint one." : "Preview — connect a wallet to see your own vault."}
+          {loading ? "Reading your vault from Preprod…" : live ? "Live vault — read from Preprod." : connected ? "No vault yet — subscribe to mint one." : "Preview — connect a wallet to see your own vault."}
         </p>
       </div>
 
       <div className="mb-grid">
         <Card
           icon={IconGauge}
-          title={due ? "This cycle is due" : "Next pull, on schedule"}
+          title={loading ? "Reading your vault…" : due ? "This cycle is due" : "Next pull, on schedule"}
           text="The provider can only charge once the deadline passes — exactly one cycle, never more, however late."
         >
           <div className="mb-pull">
             <div className="mb-rings">
               <div className="mb-ring-wrap">
-                <Ring fraction={due ? 1 : remaining / CYCLE_INTERVAL_MS} value={clock} tone={due ? "due" : undefined} label={`Next pull: ${clock}`} />
+                <Ring fraction={loading ? 0 : due ? 1 : remaining / CYCLE_INTERVAL_MS} value={clock} tone={due ? "due" : undefined} label={`Next pull: ${clock}`} />
                 <span className="mb-ring-label">Next pull</span>
               </div>
               <div className="mb-ring-wrap">
-                <Ring fraction={tierFraction} value={data.paidCycles} label={`${data.paidCycles} cycles paid`} />
+                <Ring fraction={loading ? 0 : tierFraction} value={data.paidCycles} label={`${data.paidCycles} cycles paid`} />
                 <span className="mb-ring-label">Cycles paid</span>
               </div>
             </div>
@@ -228,11 +239,11 @@ export function MembershipBento({
         <Card
           tone="periwinkle"
           icon={IconStairs}
-          title={`${tier} tier, ${ada(nextFee)} ₳ a cycle`}
-          text={nextRung ? `${nextRung[1] - data.paidCycles} more cycle${nextRung[1] - data.paidCycles === 1 ? "" : "s"} to ${nextRung[0]}. The discount is read straight from your on-chain count.` : "Top tier reached — every cycle from here bills at the lowest rate."}
+          title={loading ? "Your tier" : `${tier} tier, ${ada(nextFee)} ₳ a cycle`}
+          text={loading ? "Your discount is read straight from your on-chain cycle count." : nextRung ? `${nextRung[1] - data.paidCycles} more cycle${nextRung[1] - data.paidCycles === 1 ? "" : "s"} to ${nextRung[0]}. The discount is read straight from your on-chain count.` : "Top tier reached — every cycle from here bills at the lowest rate."}
         >
           <div className="mb-tier">
-            <Ring fraction={tierFraction} value={`${ada(nextFee)}₳`} size="4.5rem" label={`${tier} tier`} />
+            <Ring fraction={loading ? 0 : tierFraction} value={`${ada(nextFee)}₳`} size="4.5rem" label={`${tier} tier`} />
             <ul className="mb-chips">
               {LADDER.map(([t, from]) => {
                 const reached = data.paidCycles >= from;
@@ -254,7 +265,7 @@ export function MembershipBento({
         <Card
           tone="lilac"
           icon={IconCard}
-          title={`CIP-68 card #${serial(data.memberNumber)}`}
+          title={loading ? "Your CIP-68 card" : `CIP-68 card #${serial(data.memberNumber)}`}
           text="The reference token stays locked in the vault with your datum; the user token lives in your wallet. Cancel burns both."
         >
           <ul className="mb-tree">

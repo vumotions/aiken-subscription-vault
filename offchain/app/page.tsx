@@ -53,7 +53,24 @@ export default function PortalPage() {
     };
   }, [connected, wallet]);
 
-  const { vault, refetch } = useMyVault(vkh);
+  const { vault, loading: vaultLoading, refetch } = useMyVault(vkh);
+
+  // Before mount we can't know the wallet state, and on reload Mesh restores a
+  // saved wallet a beat later. Both read as "loading" — not as the demo — so
+  // the bento never shows demo numbers that then unwind into the real ones.
+  const [mounted, setMounted] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    if (!localStorage.getItem("mesh-wallet-persist")) return;
+    setRestoring(true);
+    const t = setTimeout(() => setRestoring(false), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (connected) setRestoring(false);
+  }, [connected]);
+  const loading = !mounted || (restoring && !connected) || (connected && (vkh === null || vaultLoading));
 
   const cardData: MembershipData = vault
     ? {
@@ -140,6 +157,7 @@ export default function PortalPage() {
           <MembershipBento
             data={cardData}
             live={Boolean(vault)}
+            loading={loading}
             connected={connected}
             busy={busy}
             onSubscribe={onSubscribe}

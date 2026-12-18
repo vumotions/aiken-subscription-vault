@@ -78,8 +78,13 @@ export function useVaults() {
 /** The single vault owned by this subscriber (by datum.subscriber vkh), if any. */
 export function useMyVault(subscriberVkh: string | null) {
   const { vaults, loading, error, refetch } = useVaults();
+  // A wallet can hold several vaults (the CLI evidence run minted five from
+  // one key). Show the oldest membership — lowest member number — so the
+  // card is stable across reloads instead of following Koios' UTxO order.
   const vault = subscriberVkh
-    ? vaults.find((v) => v.datum.subscriber === subscriberVkh) ?? null
+    ? vaults
+        .filter((v) => v.datum.subscriber === subscriberVkh)
+        .sort((a, b) => a.memberNumber - b.memberNumber)[0] ?? null
     : null;
   return { vault, loading, error, refetch };
 }

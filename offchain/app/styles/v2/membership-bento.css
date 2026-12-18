@@ -189,7 +189,17 @@
   stroke: var(--tone);
   stroke-width: var(--stroke);
   stroke-linecap: round;
-  transition: stroke-dashoffset 1s linear;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 0.6, 0.32, 1), opacity 0.3s ease;
+}
+/* Loading scan: a short silver segment orbiting the empty track. */
+.mb-ring__scan {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0;
+  stroke-width: var(--stroke);
+  stroke-linecap: round;
+  transform-origin: 50% 50%;
+  transition: stroke-opacity 0.3s ease;
 }
 .mb-ring__value {
   position: relative;
@@ -200,6 +210,32 @@
   color: var(--tone);
 }
 .mb-ring[data-tone="due"] { --tone: #f2876f; }
+.mb-ring__value { transition: opacity 0.3s ease, color 0.3s ease; }
+
+/* ---- Loading: wallet known, vault not read yet --------------------------
+   Rings show a neutral track with an orbiting scan; numbers become skeleton
+   bars of their own width, so nothing moves when the data lands. */
+.mb[data-loading] .mb-ring { --tone: #a6a6a6; }
+.mb[data-loading] .mb-ring__arc,
+.mb[data-loading] .mb-ring__value { opacity: 0; }
+.mb[data-loading] .mb-ring__scan { stroke-opacity: 0.55; animation: mb-scan 1.3s linear infinite; }
+@keyframes mb-scan { to { transform: rotate(360deg); } }
+.mb[data-loading] .mb-floor dd,
+.mb[data-loading] .mb-chip,
+.mb[data-loading] .mb-tree li > span:first-child {
+  color: transparent !important;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #ffffff0a 30%, #ffffff17 50%, #ffffff0a 70%) 0 0 / 300% 100%;
+  animation: mb-shimmer 1.4s ease-in-out infinite;
+}
+.mb[data-loading] .mb-chip svg,
+.mb[data-loading] .mb-tree li > span:first-child * { opacity: 0; }
+@keyframes mb-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mb-floor dd, .mb-chip, .mb-tree li > span:first-child { transition: color 0.35s ease, background-color 0.35s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mb[data-loading] .mb-ring__scan, .mb[data-loading] .mb-floor dd, .mb[data-loading] .mb-chip,
+  .mb[data-loading] .mb-tree li > span:first-child { animation: none; }
+}
 
 .mb-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
 .mb-ring-label { font-family: var(--lx-font-mono); font-size: 0.72rem; color: var(--mb-ink-3); }
