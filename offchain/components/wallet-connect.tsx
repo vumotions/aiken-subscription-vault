@@ -393,8 +393,8 @@ export function WalletModal() {
             <p className="wm__desc">
               {view.kind === "connecting" &&
                 (slow
-                  ? `No prompt yet? Click the ${labelOf(view.key)} icon in your toolbar, unlock it, then retry.`
-                  : `${labelOf(view.key)} opened a request — choose Authorize to continue.`)}
+                  ? `Still waiting on ${labelOf(view.key)}. Pick an account and Authorize in its window — or, if it never opened, click the ${labelOf(view.key)} icon in your toolbar and try again.`
+                  : `${labelOf(view.key)} opened a request — pick an account and choose Authorize to continue.`)}
               {view.kind === "done" && "You're on Preprod. Your vault is loading."}
               {view.kind === "error" && view.message}
             </p>
