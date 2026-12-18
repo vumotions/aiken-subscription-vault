@@ -96,13 +96,20 @@ export function Toaster() {
   );
 }
 
-/** Turn wallet / ledger errors into one plain sentence. */
+/** Turn wallet / ledger errors into one plain sentence. CIP-30 APIError
+ *  codes are distinct: only -3 is the user refusing; -2 is the wallet's own
+ *  internal failure (commonly: no wallet created yet, or it is locked). */
 export function friendlyError(e: unknown): string {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
+  if (typeof console !== "undefined") console.error("[vault]", raw);
   const m = raw.toLowerCase();
-  if (/declin|reject|refus|cancel|user denied|"code":-?[23]\b/.test(m)) return "You declined the request in your wallet.";
+  const code = m.match(/"code"\s*:\s*(-?\d+)/)?.[1];
+  if (code === "-3" || /declin|user reject|refus|user denied|canceled by user/.test(m)) return "You declined the request in your wallet.";
+  if (code === "-2") return "The wallet couldn't answer — open it, make sure a wallet is created and unlocked, then retry.";
+  if (code === "-4") return "The wallet account changed — reconnect.";
+  if (code === "-1") return "The wallet rejected the request as invalid.";
   if (/insufficient|not enough|balance/.test(m)) return "Not enough test ADA in this wallet.";
-  if (/network|mainnet|networkid/.test(m)) return "Your wallet is on the wrong network — switch it to Preprod.";
+  if (/mainnet|networkid|wrong network/.test(m)) return "Your wallet is on the wrong network — switch it to Preprod.";
   if (/deadline not reached|outsidevalidity/.test(m)) return "Too early — this vault isn't due yet.";
   return raw.length > 140 ? `${raw.slice(0, 140)}…` : raw;
 }
