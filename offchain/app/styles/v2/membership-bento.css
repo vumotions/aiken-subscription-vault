@@ -1,0 +1,283 @@
+/* Membership bento — a port of getlayers.ai's "Fast, findable, and yours to
+   rebuild" grid (`.tp-grid` / `.tp-card`). Every value below was read off
+   their live stylesheet with CDP, not eyeballed: card = copy column + an
+   inset media well, two cards per row, rows of equal height. */
+
+.mb {
+  --mb-card-bg: #ffffff07;
+  --mb-aurora: radial-gradient(120% 90% at 0% 0%, #feeae10b, transparent 55%),
+    radial-gradient(120% 90% at 100% 100%, #c0cef20a, transparent 60%);
+  --mb-aurora-strong: radial-gradient(120% 90% at 0% 0%, #feeae111, transparent 55%),
+    radial-gradient(120% 90% at 100% 100%, #c0cef20f, transparent 60%);
+  --mb-rim: inset 0 1px 0 0 #ffffff0f;
+  --mb-sheen: linear-gradient(180deg, #ffffff09 0%, #fff0 45%);
+  --mb-well: #ffffff0d;
+  --mb-border: #ffffff14;
+  --mb-r-card: 16px;
+  --mb-r-well: 10px;
+  --mb-ink: #f5f5f5;
+  --mb-ink-2: #a6a6a6;
+  --mb-ink-3: #868686;
+  --mb-good: #86e3b5;
+  --mb-peach: #ffbea2;
+  --mb-periwinkle: #a2b7f5;
+  --mb-lilac: #d4d9e4;
+}
+
+/* Section head: pill eyebrow + light gradient title, left-aligned. */
+.mb-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.75rem;
+}
+.mb-title {
+  margin-top: 0.9rem;
+  font-family: var(--lx-font-display);
+  font-size: clamp(2rem, 1.4rem + 1.8vw, 2.5rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 40%, #ffffffa6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-wrap: balance;
+}
+.mb-head__note {
+  color: var(--mb-ink-3);
+  font-size: 0.85rem;
+  text-align: right;
+  max-width: 22rem;
+}
+
+/* Grid */
+.mb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.75rem;
+}
+
+/* Card */
+.mb-card {
+  --accent: var(--mb-peach);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: 1rem;
+  padding: 0.55rem 0.55rem 0.7rem;
+  border: 1px solid var(--mb-border);
+  border-radius: calc(var(--mb-r-card) + 0.25rem);
+  background: var(--mb-aurora), var(--mb-card-bg);
+  box-shadow: var(--mb-rim);
+  transition: border-color 0.24s ease, background-color 0.24s ease;
+}
+.mb-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--mb-sheen);
+  pointer-events: none;
+}
+.mb-card:hover {
+  border-color: #ffffff24;
+  background: var(--mb-aurora-strong), #ffffff0a;
+}
+.mb-card--periwinkle { --accent: var(--mb-periwinkle); }
+.mb-card--lilac { --accent: var(--mb-lilac); }
+
+.mb-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 0.45rem 0.45rem 0.3rem;
+}
+.mb-copy__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.mb-card__title {
+  margin: 0;
+  font-family: var(--lx-font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+  color: var(--mb-ink);
+  text-wrap: balance;
+}
+.mb-card__text {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--mb-ink-2);
+  text-wrap: pretty;
+}
+
+/* Icon well — tinted glow from below, rim + hairline. */
+.mb-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: calc(var(--mb-r-well) + 0.15rem);
+  color: color-mix(in srgb, var(--accent) 70%, var(--mb-ink));
+  background:
+    radial-gradient(90% 70% at 50% 115%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%),
+    linear-gradient(180deg, #ffffff17 0%, #ffffff06 100%),
+    var(--mb-aurora);
+  box-shadow: var(--mb-rim), inset 0 0 0 1px #ffffff0a;
+}
+.mb-icon svg { width: 1.2rem; height: 1.2rem; }
+
+/* Media well */
+.mb-media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-r-card);
+  background: var(--mb-well);
+  box-shadow: var(--mb-rim);
+}
+
+/* Rings */
+.mb-ring {
+  --ring: 5.5rem;
+  --stroke: 4;
+  --tone: var(--mb-good);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--ring);
+  aspect-ratio: 1;
+}
+.mb-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+.mb-ring__track { fill: none; stroke: var(--tone); stroke-opacity: 0.13; stroke-width: var(--stroke); }
+.mb-ring__arc {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: var(--stroke);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.mb-ring__value {
+  position: relative;
+  font-size: calc(var(--ring) * var(--value-scale, 0.3));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+.mb-ring[data-tone="due"] { --tone: #f2876f; }
+
+.mb-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.mb-ring-label { font-family: var(--lx-font-mono); font-size: 0.72rem; color: var(--mb-ink-3); }
+
+/* Pull media: two rings over a 4-up stat floor */
+.mb-pull { display: flex; flex-direction: column; gap: 1.1rem; width: 100%; }
+.mb-rings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 0.5rem; }
+.mb-floor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.mb-floor > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding-inline: 0.6rem;
+  text-align: center;
+  border-left: 1px solid var(--mb-border);
+}
+.mb-floor > div:first-child { border-left: 0; }
+.mb-floor dt { font-size: 0.74rem; line-height: 1.3; color: var(--mb-ink-2); }
+.mb-floor dd {
+  margin: 0;
+  font-family: var(--lx-font-display);
+  font-size: 1.4rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--mb-ink);
+  white-space: nowrap;
+}
+
+/* Tier media: one ring over a centered chip cloud */
+.mb-tier { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.mb-tier .mb-ring { --ring: 4.5rem; }
+.mb-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.mb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.5rem 0.22rem 0.38rem;
+  border-radius: 999px;
+  font-family: var(--lx-font-mono);
+  font-size: 0.68rem;
+  color: var(--mb-ink-2);
+  background: var(--mb-well);
+  box-shadow: var(--mb-rim);
+}
+.mb-chip svg { width: 0.85rem; height: 0.85rem; color: var(--mb-good); }
+.mb-chip[data-pending] { color: var(--mb-ink-3); }
+.mb-chip[data-pending] svg { color: var(--mb-ink-3); }
+
+/* NFT media: a file-tree listing of the CIP-68 pair */
+.mb-tree {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--lx-font-mono);
+  font-size: 0.74rem;
+  line-height: 1.9;
+  color: var(--mb-ink-2);
+}
+.mb-tree li { display: flex; justify-content: space-between; gap: 1rem; white-space: nowrap; }
+.mb-tree li > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.mb-tree .mb-tree__root { color: var(--mb-ink); }
+.mb-tree .mb-tree__note { color: var(--mb-ink-3); }
+.mb-tree .mb-tree__branch { color: var(--mb-ink-3); }
+.mb-tree__foot {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--mb-border);
+  color: var(--mb-ink-3);
+}
+
+/* Actions card: copy left, buttons in the well */
+.mb-actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; width: 100%; max-width: 18rem; }
+.mb-actions .lx-btn { justify-content: center; width: 100%; }
+.mb-actions__note { font-family: var(--lx-font-mono); font-size: 0.72rem; color: var(--mb-ink-3); text-align: center; }
+
+@media (max-width: 64rem) {
+  .mb-card { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+}
+@media (max-width: 48rem) {
+  .mb-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .mb-card { grid-template-columns: minmax(0, 1fr); }
+  .mb-head { flex-direction: column; align-items: flex-start; }
+  .mb-head__note { text-align: left; }
+}

@@ -3,6 +3,7 @@
 @import "./styles/v2/primitives.css";
 @import "./styles/v2/chrome.css";
 @import "./styles/v2/vault.css";
+@import "./styles/v2/membership-bento.css";
 @import "./styles/v2/vault-chrome.css";
 
 html,

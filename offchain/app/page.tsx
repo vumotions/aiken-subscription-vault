@@ -5,26 +5,29 @@ import { useWallet } from "@meshsdk/react";
 import { deserializeAddress } from "@meshsdk/core";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
-import { MemberCard, type MemberCardData } from "@/components/member-card";
+import { MembershipBento, type MembershipData } from "@/components/membership-bento";
 import { VaultSmoke } from "@/components/vault-smoke";
 import { searchEntries } from "@/lib/search-entries";
 import { useMyVault } from "@/lib/use-vaults";
 import { subscribe, topUp, cancel } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
 
-// Shown until a wallet is connected and a live vault is read.
-const demo: MemberCardData = {
-  memberNumber: 42,
-  paidCycles: 4,
-  balanceLovelace: 41_000_000,
-  nextChargeMs: Date.now() + 7 * 60_000 + 23_000,
-  tokenBody: "cafe01",
-};
-
 export default function PortalPage() {
   const { wallet, connected } = useWallet();
   const [vkh, setVkh] = useState<string | null>(null);
   const { run, node, pending } = useTxRunner();
+
+  // Shown until a wallet is connected and a live vault is read. Computed once
+  // per mount (not at module load) so it's never stuck mid-cycle from a tab
+  // that's been open a while — this page is statically prerendered, so a
+  // module-level `Date.now()` would freeze at build/prerender time instead.
+  const [demo] = useState<MembershipData>(() => ({
+    memberNumber: 42,
+    paidCycles: 4,
+    balanceLovelace: 41_000_000,
+    nextChargeMs: Date.now() + 7 * 60_000 + 23_000,
+    tokenBody: "cafe01",
+  }));
 
   // Resolve the connected subscriber's pubkey hash for vault lookup.
   useEffect(() => {
@@ -49,7 +52,7 @@ export default function PortalPage() {
 
   const { vault, refetch } = useMyVault(vkh);
 
-  const cardData: MemberCardData = vault
+  const cardData: MembershipData = vault
     ? {
         memberNumber: vault.memberNumber,
         paidCycles: vault.paidCycles,
@@ -127,45 +130,15 @@ export default function PortalPage() {
 
         {/* Membership — live when connected, demo otherwise. */}
         <section className="lx-section">
-          {/* The default `.lx-split` ratio (5fr/8fr) is sized for a wide
-              mockup filling the right column — a narrow, fixed-width card
-              left-aligned inside that much space reads as a card stranded in
-              a dead void. `--alt` (3fr/4fr) keeps the right column closer to
-              the content it actually holds, and the column centers the card
-              rather than letting it hug the left edge. */}
-          <div className="lx-split lx-split--alt vault-member" style={{ alignItems: "start" }}>
-            <div className="lx-stack">
-              <span className="lx-eyebrow">Your membership</span>
-              <h2 className="lx-h2">One vault. Every cycle paid on-chain.</h2>
-              <p className="lx-body" style={{ color: "var(--lx-ink-secondary)" }}>
-                Subscribe to mint your numbered CIP-68 card. Top up anytime, watch
-                your tier climb from Bronze to Gold, and cancel to burn and refund —
-                all without leaving the page.
-              </p>
-              <div style={{ display: "flex", gap: "var(--lx-s-3)", flexWrap: "wrap", marginTop: "var(--lx-s-2)" }}>
-                <LxButton variant="glass" size="sm" onClick={onSubscribe} pending={pending}>
-                  Subscribe — 10 ₳
-                </LxButton>
-                <LxButton variant="secondary" size="sm" onClick={onTopUp} pending={pending}>
-                  Top up
-                </LxButton>
-                <LxButton variant="ghost" size="sm" onClick={onCancel} pending={pending}>
-                  Cancel
-                </LxButton>
-              </div>
-              <p className="lx-cap" style={{ color: "var(--lx-ink-faint)" }}>
-                {vault
-                  ? "Live vault — reads from Preprod."
-                  : connected
-                    ? "No vault yet — subscribe to mint one."
-                    : "Tiers: Bronze 10 ₳ · Silver 9 ₳ · Gold 8 ₳ — the longer you stay, the less you pay."}
-              </p>
-            </div>
-
-            <div className="lx-stack" style={{ display: "flex", justifyContent: "center" }}>
-              <MemberCard data={cardData} />
-            </div>
-          </div>
+          <MembershipBento
+            data={cardData}
+            live={Boolean(vault)}
+            connected={connected}
+            pending={pending}
+            onSubscribe={onSubscribe}
+            onTopUp={onTopUp}
+            onCancel={onCancel}
+          />
         </section>
 
         {/* How it works — getlayers' own "steps to payout" pattern: a
