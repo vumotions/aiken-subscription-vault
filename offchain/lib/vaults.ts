@@ -1,4 +1,4 @@
-// On-chain READ layer: fetch + decode subscription vault UTxOs from Blockfrost.
+// On-chain READ layer: fetch + decode subscription vault UTxOs via Koios (keyless).
 
 import type { UTxO } from "@meshsdk/core";
 import { getProvider } from "./provider";
@@ -21,12 +21,11 @@ export type Vault = {
  * Read every live vault UTxO at the script address and decode its datum.
  * A UTxO counts as a vault only if it carries an inline datum that parses AND
  * actually holds its Reference NFT (POLICY_ID + ref asset name). Anything else
- * is skipped. Returns [] (never throws) when the Blockfrost key is missing or
- * the fetch fails, so the UI degrades to the demo/empty state.
+ * is skipped. Returns [] (never throws) when the fetch fails, so the UI
+ * degrades to the demo/empty state. Koios needs no API key, so a fresh clone
+ * reads live vaults with zero configuration.
  */
 export async function fetchVaults(): Promise<Vault[]> {
-  if (!process.env.NEXT_PUBLIC_BLOCKFROST_PROJECT_ID) return [];
-
   let utxos: UTxO[];
   try {
     utxos = await getProvider().fetchAddressUTxOs(VAULT_ADDRESS);

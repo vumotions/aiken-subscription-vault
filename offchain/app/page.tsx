@@ -9,6 +9,7 @@ import { MembershipBento, type MembershipData } from "@/components/membership-be
 import { VaultSmoke } from "@/components/vault-smoke";
 import { searchEntries } from "@/lib/search-entries";
 import { useMyVault } from "@/lib/use-vaults";
+import { PROVIDER_ADDRESS } from "@/lib/constants";
 import { subscribe, topUp, cancel } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
 import { changeAddressOf } from "@/lib/tx";
@@ -89,14 +90,18 @@ export default function PortalPage() {
         "Subscribe",
         `this wallet already has vault #${String(vault.memberNumber).padStart(6, "0")} — top it up instead.`,
       );
+    if (vkh && vkh === deserializeAddress(PROVIDER_ADDRESS).pubKeyHash)
+      return notify(
+        "Subscribe",
+        "this is the provider's wallet — subscribe from a member wallet, then collect here on the Provider page.",
+      );
     run(async () => {
-      const addr = await changeAddressOf(wallet);
       let body = Date.now().toString(16);
       if (body.length % 2) body = "0" + body;
       const hash = await subscribe(wallet, {
         memberNumber: Date.now() % 100_000,
         tokenBodyHex: body,
-        providerAddress: addr,
+        providerAddress: PROVIDER_ADDRESS,
       });
       return hash;
     }, "Subscribe", refetch);

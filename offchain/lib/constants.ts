@@ -3,6 +3,12 @@
 export const NETWORK = "preprod" as const;
 export const NETWORK_ID = 0; // preprod/testnet
 
+// The service provider every web subscription pays. Defaults to the
+// project's Preprod provider wallet (provider of the evidence vaults).
+export const PROVIDER_ADDRESS =
+  process.env.NEXT_PUBLIC_PROVIDER_ADDRESS ||
+  "addr_test1qqhj9yyls2kvfahm5yf8jpr9skcd5ycrlfq06hxxfkm2rulp7qlp7en9vqf05j0ysh9f4nmec6xc6qp8uwwhq6lw6mvse9kzyl";
+
 // CIP-67 asset-name labels for the CIP-68 member NFT pair.
 export const CIP68_REF_LABEL = "000643b0"; // (100) reference token
 export const CIP68_USER_LABEL = "000de140"; // (222) user token

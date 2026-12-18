@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   // natively, which webpack trips over for libsodium's relative .mjs import.
   turbopack: {
     // MeshJS's U5C/UTxORPC provider drags @connectrpc (with an incompatible
-    // @bufbuild/protobuf) into the client bundle. We only use BlockfrostProvider,
+    // @bufbuild/protobuf) into the client bundle. We only use KoiosProvider,
     // never U5C, so stub @connectrpc to an empty module to keep it out.
     resolveAlias: {
       "@connectrpc/connect": "./stubs/connectrpc.js",

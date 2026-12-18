@@ -1,6 +1,6 @@
 "use client";
 
-// Live vault reads from Blockfrost: fetch UTxOs at the vault script address,
+// Live vault reads via Koios: fetch UTxOs at the vault script address,
 // parse their inline datums, and expose them to the UI.
 
 import { useCallback, useEffect, useState } from "react";
