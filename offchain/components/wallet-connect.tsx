@@ -17,27 +17,18 @@ const KNOWN_WALLETS = [
   { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/", icon: "/wallets/yoroi.png" },
 ] as const;
 
-/** Event any CTA can dispatch to raise the wallet picker in the header. */
+/** Event an in-page CTA dispatches to raise the centered wallet modal. */
 export const OPEN_WALLET_EVENT = "vault:open-wallet";
 
 export function openWalletPicker() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
   window.dispatchEvent(new Event(OPEN_WALLET_EVENT));
 }
 
 export function WalletConnect() {
   const installed = useWalletList();
-  const { connected, name, connecting, connect, disconnect } = useWallet();
+  const { connected, name, connecting, disconnect } = useWallet();
   const [open, setOpen] = useState(false);
-  const [hovered, setHovered] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onOpen = () => setOpen(true);
-    window.addEventListener(OPEN_WALLET_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_WALLET_EVENT, onOpen);
-  }, []);
 
   // Close on outside pointer or Escape — standard popover UX.
   useEffect(() => {
@@ -68,15 +59,6 @@ export function WalletConnect() {
       </button>
     );
   }
-
-  const rows = KNOWN_WALLETS.map((k) => {
-    const found = installed.find(
-      (w) => w.name === k.key || w.name.toLowerCase() === k.label.toLowerCase(),
-    );
-    // Installed wallet's own icon wins; else the bundled brand art.
-    const art = found?.icon ?? ("icon" in k ? k.icon : undefined);
-    return { ...k, found, art };
-  });
 
   return (
     <div ref={rootRef} style={{ position: "relative" }}>
@@ -118,105 +100,179 @@ export function WalletConnect() {
             Connect a wallet
           </div>
 
-          {/* Same highlight the mega menu and ⌘K dialog use, verbatim, so the
-              three sliding thumbs across the app read as one component. */}
-          <style>{`.wc-thumb{position:absolute;inset:0 auto auto 0;border-radius:10px;background:linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 3.5%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 0 0 1px rgb(255 255 255 / 5%);pointer-events:none;z-index:0;}`}</style>
-          <div
-            ref={listRef}
-            style={{ position: "relative", display: "grid", gap: 2 }}
-            onMouseLeave={() => setHovered(null)}
-          >
-            <SlidingThumb containerRef={listRef} activeSelector='[data-active="true"]' className="wc-thumb" />
-            {rows.map((r, i) => {
-              const common = {
-                display: "flex",
-                alignItems: "center",
-                gap: 11,
-                width: "100%",
-                padding: "9px 10px",
-                borderRadius: 10,
-                fontSize: "0.9375rem",
-                fontWeight: 500,
-                textAlign: "left" as const,
-                position: "relative" as const,
-                zIndex: 1,
-              };
-              const iconBox = (
-                <span
-                  aria-hidden
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
-                    display: "grid",
-                    placeItems: "center",
-                    overflow: "hidden",
-                    flex: "0 0 auto",
-                    background: "rgb(255 255 255 / 6%)",
-                    boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 8%)",
-                  }}
-                >
-                  {/* Fixed box, image inset with real padding — the source
-                      marks aren't trimmed consistently (some bleed to their
-                      canvas edge, others sit inside a transparent margin), so
-                      every icon is forced to the same visual weight here
-                      rather than trusting each PNG/SVG's own crop. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={r.art}
-                    alt=""
-                    style={{ width: "68%", height: "68%", objectFit: "contain", display: "block" }}
-                  />
-                </span>
-              );
-              const statusDetected = (
-                <span className="lx-cap" style={{ color: "var(--lx-success)", display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: 999, background: "var(--lx-success)" }} />
-                  Detected
-                </span>
-              );
-              const statusInstall = (
-                <span className="lx-cap" style={{ color: "var(--lx-ink-faint)" }}>Install ↗</span>
-              );
-
-              return r.found ? (
-                <button
-                  key={r.key}
-                  role="menuitem"
-                  data-active={hovered === i ? "true" : undefined}
-                  onMouseEnter={() => setHovered(i)}
-                  onFocus={() => setHovered(i)}
-                  onClick={() => {
-                    connect(r.found!.name);
-                    setOpen(false);
-                  }}
-                  style={{ ...common, background: "transparent", border: 0, color: "var(--lx-ink)", cursor: "pointer" }}
-                >
-                  {iconBox}
-                  <span style={{ flex: 1 }}>{r.label}</span>
-                  {statusDetected}
-                </button>
-              ) : (
-                <a
-                  key={r.key}
-                  role="menuitem"
-                  href={r.install}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-active={hovered === i ? "true" : undefined}
-                  onMouseEnter={() => setHovered(i)}
-                  onFocus={() => setHovered(i)}
-                  style={{ ...common, color: "var(--lx-ink-secondary)", textDecoration: "none" }}
-                >
-                  {iconBox}
-                  <span style={{ flex: 1 }}>{r.label}</span>
-                  {statusInstall}
-                </a>
-              );
-            })}
-          </div>
+          <WalletList onPicked={() => setOpen(false)} />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** The wallet rows, shared by the header dropdown and the centered modal. */
+function WalletList({ onPicked }: { onPicked: () => void }) {
+  const installed = useWalletList();
+  const { connect } = useWallet();
+  const [hovered, setHovered] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const rows = KNOWN_WALLETS.map((k) => {
+    const found = installed.find(
+      (w) => w.name === k.key || w.name.toLowerCase() === k.label.toLowerCase(),
+    );
+    // Installed wallet's own icon wins; else the bundled brand art.
+    const art = found?.icon ?? ("icon" in k ? k.icon : undefined);
+    return { ...k, found, art };
+  });
+
+  return (
+    <>
+    {/* Same highlight the mega menu and ⌘K dialog use, verbatim, so the
+        three sliding thumbs across the app read as one component. */}
+    <style>{`.wc-thumb{position:absolute;inset:0 auto auto 0;border-radius:10px;background:linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 3.5%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 0 0 1px rgb(255 255 255 / 5%);pointer-events:none;z-index:0;}`}</style>
+    <div
+      ref={listRef}
+      style={{ position: "relative", display: "grid", gap: 2 }}
+      onMouseLeave={() => setHovered(null)}
+    >
+      <SlidingThumb containerRef={listRef} activeSelector='[data-active="true"]' className="wc-thumb" />
+      {rows.map((r, i) => {
+        const common = {
+          display: "flex",
+          alignItems: "center",
+          gap: 11,
+          width: "100%",
+          padding: "9px 10px",
+          borderRadius: 10,
+          fontSize: "0.9375rem",
+          fontWeight: 500,
+          textAlign: "left" as const,
+          position: "relative" as const,
+          zIndex: 1,
+        };
+        const iconBox = (
+          <span
+            aria-hidden
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 9,
+              display: "grid",
+              placeItems: "center",
+              overflow: "hidden",
+              flex: "0 0 auto",
+              background: "rgb(255 255 255 / 6%)",
+              boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 8%)",
+            }}
+          >
+            {/* Fixed box, image inset with real padding — the source
+                marks aren't trimmed consistently (some bleed to their
+                canvas edge, others sit inside a transparent margin), so
+                every icon is forced to the same visual weight here
+                rather than trusting each PNG/SVG's own crop. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={r.art}
+              alt=""
+              style={{ width: "68%", height: "68%", objectFit: "contain", display: "block" }}
+            />
+          </span>
+        );
+        const statusDetected = (
+          <span className="lx-cap" style={{ color: "var(--lx-success)", display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: "var(--lx-success)" }} />
+            Detected
+          </span>
+        );
+        const statusInstall = (
+          <span className="lx-cap" style={{ color: "var(--lx-ink-faint)" }}>Install ↗</span>
+        );
+
+        return r.found ? (
+          <button
+            key={r.key}
+            role="menuitem"
+            data-active={hovered === i ? "true" : undefined}
+            onMouseEnter={() => setHovered(i)}
+            onFocus={() => setHovered(i)}
+            onClick={() => {
+              connect(r.found!.name);
+              onPicked();
+            }}
+            style={{ ...common, background: "transparent", border: 0, color: "var(--lx-ink)", cursor: "pointer" }}
+          >
+            {iconBox}
+            <span style={{ flex: 1 }}>{r.label}</span>
+            {statusDetected}
+          </button>
+        ) : (
+          <a
+            key={r.key}
+            role="menuitem"
+            href={r.install}
+            target="_blank"
+            rel="noreferrer"
+            data-active={hovered === i ? "true" : undefined}
+            onMouseEnter={() => setHovered(i)}
+            onFocus={() => setHovered(i)}
+            style={{ ...common, color: "var(--lx-ink-secondary)", textDecoration: "none" }}
+          >
+            {iconBox}
+            <span style={{ flex: 1 }}>{r.label}</span>
+            {statusInstall}
+          </a>
+        );
+      })}
+    </div>
+    </>
+  );
+}
+
+/** Centered wallet modal for in-page CTAs ("Connect wallet to subscribe",
+ *  Top up, Cancel, Charge…). Opening the header dropdown from the middle of
+ *  the page meant a jump to the top corner, away from where the user acted. */
+export function WalletModal() {
+  const { connected, connecting } = useWallet();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_WALLET_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_WALLET_EVENT, onOpen);
+  }, []);
+
+  useEffect(() => {
+    if (connected) setOpen(false);
+  }, [connected]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="wm" role="dialog" aria-modal="true" aria-labelledby="wm-title" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div className="wm__panel">
+        <div className="wm__head">
+          <div>
+            <h2 id="wm-title" className="wm__title">{connecting ? "Connecting…" : "Connect a wallet"}</h2>
+            <p className="wm__sub">Any CIP-30 wallet set to Preprod. You sign every transaction in the wallet.</p>
+          </div>
+          <button className="wm__close" aria-label="Close" onClick={() => setOpen(false)}>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <WalletList onPicked={() => undefined} />
+      </div>
     </div>
   );
 }

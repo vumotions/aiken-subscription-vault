@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { springs } from "@/shared/lib/motion/spring-presets";
 import { Spark } from "@/shared/ui/spark";
-import { WalletConnect } from "@/components/wallet-connect";
+import { WalletConnect, WalletModal } from "@/components/wallet-connect";
 import { VaughnWordmark } from "@/components/vaughn-wordmark";
 import { LxMegaMenu, type MegaCategory } from "./lx-mega-menu";
 import { LxSearchDialog, type SearchEntry } from "./lx-search-dialog";
@@ -144,6 +144,7 @@ export function VaultHeader({
 
         <div className="lx-header__actions">
           <WalletConnect />
+          <WalletModal />
         </div>
       </header>
 
