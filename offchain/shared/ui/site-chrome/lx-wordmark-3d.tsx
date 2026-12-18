@@ -62,7 +62,10 @@ export function LxWordmark3D() {
           observer.disconnect()
         }
       },
-      { threshold: 0.05 }
+      // Start a screen and a half early: loading three.js and building the
+      // scene takes a moment, and waiting until the footer was on screen
+      // showed the flat mark first and swapped to 3D in front of the reader.
+      { rootMargin: "0px 0px 150% 0px", threshold: 0 }
     )
     observer.observe(el)
     return () => observer.disconnect()
@@ -70,6 +73,14 @@ export function LxWordmark3D() {
 
   const shouldMount = capable && !reducedMotion && active
   const onStateChange = useCallback((next: WordmarkSceneState) => setSceneState(next), [])
+
+  // A scene that is still not ready after this long is treated as failed, so
+  // the flat mark shows instead of an empty footer.
+  useEffect(() => {
+    if (!shouldMount || sceneState !== "loading") return
+    const t = setTimeout(() => setSceneState("failed"), 10000)
+    return () => clearTimeout(t)
+  }, [shouldMount, sceneState])
 
   const dataState: "idle" | WordmarkSceneState = shouldMount ? sceneState : "idle"
   return (

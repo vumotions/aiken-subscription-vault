@@ -1572,10 +1572,10 @@ html:has(.lx-search-dialog[open]) {
    clipping it, not from surface treatment — a brighter version stops being a
    watermark and starts competing with the links above it. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  /* The flat mark holds the space until the canvas is ready, then hands over.
-     Hiding it during loading left the footer blank for as long as three.js
-     took to arrive, or for good if the scene never reached "ready". */
-  .lx-wordmark-3d[data-state="ready"] > .lx-wordmark-3d__word {
+  /* Keep the layout and baseline available to the canvas while it loads. The
+     scene is built well before the footer scrolls into view, and a scene that
+     never gets ready is marked "failed", which brings the flat mark back. */
+  .lx-wordmark-3d:not([data-state="failed"]) > .lx-wordmark-3d__word {
     visibility: hidden;
   }
 
