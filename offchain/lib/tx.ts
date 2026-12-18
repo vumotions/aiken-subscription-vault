@@ -140,7 +140,12 @@ const TIP_SAFETY_SLOTS = 20; // ~20s behind the reported tip
 // a range of at most 5 minutes (so "now" cannot be backdated); 4 leaves room.
 const VALIDITY_SLOTS = 240;
 
-const notDueYet = "Not due on-chain yet — the chain clock trails yours by up to 30 s. Try again shortly.";
+const notDueYet = "Not due yet on-chain — try again in a minute.";
+
+// The chain's clock (its latest block) trails the wall clock by 20 s on
+// average and sometimes by a minute or more. A vault due by the local clock
+// is waited for, up to this long, instead of failing the click.
+const MAX_CHAIN_WAIT_MS = 150_000;
 
 /** Token body for a seed input: the first 16 bytes of blake2b-256 over the
  *  output index byte followed by the tx id (mirrors types.ak token_body_of). */
@@ -165,6 +170,19 @@ async function nowAligned(): Promise<{ ms: number; slot: number }> {
   const slot = tip.abs_slot - TIP_SAFETY_SLOTS;
   const ms = slotToBeginUnixTime(slot, SLOT_CONFIG_NETWORK.preprod);
   return { ms, slot };
+}
+
+/** `nowAligned`, once the chain's "now" has reached `dueMs`. Waits for new
+ *  blocks while the gap is one the chain closes on its own; past that, the
+ *  vault simply isn't due yet. */
+async function nowAlignedAtLeast(dueMs: number): Promise<{ ms: number; slot: number }> {
+  const giveUp = Date.now() + MAX_CHAIN_WAIT_MS;
+  for (;;) {
+    const now = await nowAligned();
+    if (now.ms >= dueMs) return now;
+    if (Date.now() >= giveUp || dueMs > Date.now() + 5_000) throw new Error(notDueYet);
+    await new Promise((r) => setTimeout(r, 10_000));
+  }
 }
 
 async function signSubmit(
@@ -288,8 +306,7 @@ export async function charge(
   const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
 
-  const { ms: nowMs, slot } = await nowAligned();
-  if (vault.nextCharge > nowMs) throw new Error(notDueYet);
+  const { ms: nowMs, slot } = await nowAlignedAtLeast(vault.nextCharge);
   const newCycles = vault.paidCycles + 1;
   const fee = feeFor(newCycles);
   const next: VaultDatum = {
@@ -383,11 +400,13 @@ export async function batchCollect(
 
   const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
-  const { ms: nowMs, slot } = await nowAligned();
   // The contract bills from the tx's lower bound, which trails the wall
-  // clock; a vault due only by the local clock would fail the whole batch.
-  vaultUtxos = vaultUtxos.filter((u) => parseVaultDatum(u.output.plutusData!).nextCharge <= nowMs);
+  // clock: wait until every vault picked by the caller is due on-chain (any
+  // not due by the local clock either are left for a later batch).
+  vaultUtxos = vaultUtxos.filter((u) => parseVaultDatum(u.output.plutusData!).nextCharge <= Date.now());
   if (vaultUtxos.length === 0) throw new Error(notDueYet);
+  const latestDue = Math.max(...vaultUtxos.map((u) => parseVaultDatum(u.output.plutusData!).nextCharge));
+  const { ms: nowMs, slot } = await nowAlignedAtLeast(latestDue);
 
   // A reward withdrawal must take the account's whole balance. It is zero
   // unless someone sends a refund there, which would otherwise block every
