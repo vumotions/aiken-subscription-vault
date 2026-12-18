@@ -1,5 +1,11 @@
+# Dependencies allowed to run install scripts (pnpm 11 refuses unlisted ones).
 allowBuilds:
-  chacha-native: set this to true or false
-  protobufjs: set this to true or false
+  # Optional native speed-up for chacha; a pure-JS fallback is used without it.
+  chacha-native: false
+  # Only prints a version notice.
+  protobufjs: false
+  esbuild: true
   sharp: false
   unrs-resolver: false
+  bufferutil: false
+  utf-8-validate: false

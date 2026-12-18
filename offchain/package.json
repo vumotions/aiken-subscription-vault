@@ -31,14 +31,5 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@11.9.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "chacha-native",
-      "protobufjs",
-      "esbuild",
-      "bufferutil",
-      "utf-8-validate"
-    ]
-  }
+  "packageManager": "pnpm@11.9.0"
 }
