@@ -35,16 +35,17 @@ const ada = (lovelace: number) => (lovelace / 1_000_000).toLocaleString(undefine
 /* ── Connection lifecycle toasts ─────────────────────────────────────────── */
 
 function useWalletToasts() {
-  const { connected, connecting, name, wallet, error } = useWallet();
+  const { connected, connecting, name, wallet, error, disconnect } = useWallet();
   const was = useRef({ connected, connecting });
 
   useEffect(() => {
     const label = labelOf(name);
-    if (connected && !was.current.connected) {
+    if (connected && !was.current.connected && !modalOpen) {
       (async () => {
         try {
           if ((await wallet.getNetworkId()) !== 0) {
             toast({ tone: "error", text: `${label} is on Mainnet — switch it to Preprod, then reconnect.` });
+            disconnect();
             return;
           }
         } catch {
@@ -59,7 +60,7 @@ function useWalletToasts() {
     }
     if (was.current.connected && !connected && !connecting) toast({ tone: "info", text: "Wallet disconnected" });
     was.current = { connected, connecting };
-  }, [connected, connecting, error, name, wallet]);
+  }, [connected, connecting, error, name, wallet, disconnect]);
 }
 
 /* ── Header control: connect button, or the account chip once connected ─── */
@@ -208,7 +209,7 @@ type View = { kind: "list" } | { kind: "connecting"; key: string } | { kind: "er
  *  Retry / back. Built on getlayers' modal language. */
 export function WalletModal() {
   const installed = useWalletList();
-  const { connected, connecting, connect, error } = useWallet();
+  const { connected, connecting, connect, error, wallet, disconnect } = useWallet();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ kind: "list" });
   const [slow, setSlow] = useState(false);
@@ -244,12 +245,45 @@ export function WalletModal() {
     }
     if (!started.current) return;
     if (connected) {
-      setView({ kind: "done", key: view.key });
-      const t = setTimeout(close, 900);
-      return () => clearTimeout(t);
+      // Success means connected *on Preprod*. A wallet on Mainnet would show
+      // a mainnet address and 0 ₳ and every tx would fail — so it's treated
+      // as a failed connect: disconnect and say exactly how to fix it.
+      started.current = false;
+      const key = view.key;
+      let cancelled = false;
+      (async () => {
+        let net = 0;
+        try {
+          net = await wallet.getNetworkId();
+        } catch {
+          /* best-effort */
+        }
+        if (cancelled) return;
+        if (net !== 0) {
+          disconnect();
+          setView({
+            kind: "error",
+            key,
+            message: `${labelOf(key)} is on Mainnet. Open ${labelOf(key)} → Settings → Network → Testnet (Preprod), then try again.`,
+          });
+          return;
+        }
+        setView({ kind: "done", key });
+        toast({ tone: "success", text: `Connected to ${labelOf(key)} on Preprod` });
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
     if (error) setView({ kind: "error", key: view.key, message: friendlyError(error, labelOf(view.key)) });
-  }, [view, connecting, connected, error, close]);
+  }, [view, connecting, connected, error, close, wallet, disconnect]);
+
+  // The success step shows briefly, then the modal gets out of the way.
+  useEffect(() => {
+    if (view.kind !== "done") return;
+    const t = setTimeout(close, 900);
+    return () => clearTimeout(t);
+  }, [view, close]);
 
   // A prompt that hasn't come back in 12s usually means the wallet is
   // locked or its window is hidden — say so instead of spinning forever.
@@ -388,7 +422,7 @@ export function WalletModal() {
             <h2 id="wm-title" className="wm__title">
               {view.kind === "connecting" && `Approve in ${labelOf(view.key)}`}
               {view.kind === "done" && `Connected to ${labelOf(view.key)}`}
-              {view.kind === "error" && "Couldn't connect"}
+              {view.kind === "error" && (view.message.includes("Mainnet") ? "Wrong network" : "Couldn't connect")}
             </h2>
             <p className="wm__desc">
               {view.kind === "connecting" &&
