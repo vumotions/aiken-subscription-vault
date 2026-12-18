@@ -76,8 +76,10 @@ pub type MintRedeemer {
   /// input the transaction spends; the token body is derived from it, so no
   /// two memberships can ever share a body (a UTxO is spent only once).
   Subscribe { seed: OutputReference }
-  /// Burn the Reference + User NFT pair on cancellation.
-  BurnPair
+  /// Burn the Reference + User NFT pair of membership `body` on cancellation.
+  /// Both tokens, exactly one each: burning the User NFT alone would leave a
+  /// vault no Cancel could ever close.
+  BurnPair { body: ByteArray }
 }
 
 /// The token body a Subscribe must use for its `seed` input: the first 16
@@ -100,6 +102,11 @@ pub const max_validity_ms: Int = 300_000
 /// Smallest TopUp (lovelace): a zero top-up would let anyone re-spend a vault
 /// at will and race the provider's and subscriber's own transactions.
 pub const min_topup_lovelace: Int = 1_000_000
+
+/// Upper bound (exclusive) on `member_number`. Off-chain code decodes datum
+/// integers into JS numbers; an unbounded one could not be re-encoded
+/// exactly, and a vault the provider cannot rebuild would fail every batch.
+pub const max_member_number: Int = 4_294_967_296
 
 /// One billing cycle, in milliseconds (spec: 10 minutes on Preprod).
 pub const cycle_interval_ms: Int = 600_000

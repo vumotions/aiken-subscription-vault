@@ -18,7 +18,7 @@
 use aiken/builtin
 use aiken/crypto.{VerificationKeyHash}
 use cardano/assets.{PolicyId}
-use subscription_vault/types.{cycle_interval_ms}
+use subscription_vault/types.{cycle_interval_ms, max_member_number}
 
 /// The datum's fields, in declaration order.
 pub fn fields(raw: Data) -> List<Data> {
@@ -104,6 +104,7 @@ pub fn validated(raw: Data) -> List<Data> {
       hash28(pol),
       builtin.length_of_bytearray(builtin.un_b_data(body)) >= 0,
       builtin.un_i_data(num) >= 0,
+      builtin.un_i_data(num) < max_member_number,
       builtin.un_i_data(paid) >= 0,
       builtin.un_i_data(next) >= 0,
     }

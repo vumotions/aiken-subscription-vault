@@ -12,7 +12,6 @@
 ////   * Batch Collect pairs vault inputs with their continuing outputs by
 ////     position in one pass, instead of searching all outputs per vault.
 
-use aiken/collection/dict
 use aiken/collection/list
 use aiken/crypto.{ScriptHash, VerificationKeyHash}
 use aiken/interval.{Finite}
@@ -140,6 +139,8 @@ pub fn check_subscribe(
   let cs = raw_datum.counters(fs)
   and {
     raw_datum.policy(fs) == policy_id,
+    // Nobody can open a vault in someone else's name.
+    signed_by(self, raw_datum.subscriber(fs)),
     // Unique body: derived from an input this tx consumes.
     body == token_body_of(seed),
     transaction.find_input(self.inputs, seed) != None,
@@ -161,11 +162,12 @@ pub fn check_subscribe(
 /// Burn redeemer: this policy may only ever *remove* tokens in such a tx.
 /// The exact ref/user pairing for a membership is asserted by the `Cancel`
 /// spend; here we just forbid sneaking a positive mint under a burn redeemer.
-pub fn check_burn(self: Transaction, policy_id: PolicyId) -> Bool {
-  list.all(
-    assets.tokens(self.mint, policy_id) |> dict.to_pairs,
-    fn(entry) { entry.2nd < 0 },
-  )
+pub fn check_burn(
+  self: Transaction,
+  policy_id: PolicyId,
+  body: ByteArray,
+) -> Bool {
+  mints_exactly(self, policy_id, body, -1)
 }
 
 // --- value / mint helpers --------------------------------------------------

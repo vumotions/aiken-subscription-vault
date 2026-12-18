@@ -14,7 +14,8 @@ use subscription_vault/types.{
   VaultDatum, ref_asset_name, token_body_of, user_asset_name,
 }
 use subscription_vault/validation.{
-  check_batch_charge, check_cancel, check_charge, check_subscribe, check_topup,
+  check_batch_charge, check_burn, check_cancel, check_charge, check_subscribe,
+  check_topup,
 }
 
 const policy = #"00000000000000000000000000000000000000000000000000000001"
@@ -502,4 +503,51 @@ test token_body_matches_offchain_derivation() {
   // Same value offchain/lib/tx.ts computes for this seed (blake2b-256 of
   // index byte ++ tx id, first 16 bytes): the two sides must never drift.
   token_body_of(seed) == #"7033aa05f71d167a15a99aedf0786b6c"
+}
+
+// --- Independent audit: regressions ---------------------------------------
+
+test subscribe_rejects_without_subscriber_signature() fail {
+  // a vault opened in someone else's name, signed only by the opener
+  let fresh = datum(1, deadline + 600_000)
+  let vout = vault_out(10_000_000, fresh, 1)
+  let t = Transaction {
+    ..sub_tx([vout, pay(provider, 10_000_000)]),
+    extra_signatories: [provider],
+  }
+  check_subscribe(t, policy, vault_hash, seed)
+}
+
+test subscribe_rejects_oversized_member_number() fail {
+  // a number off-chain code cannot re-encode would wedge every batch
+  let fresh = VaultDatum {
+    ..datum(1, deadline + 600_000),
+    member_number: 4_294_967_296,
+  }
+  let vout = vault_out(10_000_000, fresh, 1)
+  check_subscribe(
+    sub_tx([vout, pay(provider, 10_000_000)]),
+    policy,
+    vault_hash,
+    seed,
+  )
+}
+
+test burn_pair_ok() {
+  let t = Transaction {
+    ..transaction.placeholder,
+    mint: assets.zero
+      |> assets.add(policy, ref_asset_name(body), -1)
+      |> assets.add(policy, user_asset_name(body), -1),
+  }
+  check_burn(t, policy, body)
+}
+
+test burn_rejects_user_nft_alone() fail {
+  // burning only the User NFT would leave a vault no Cancel can close
+  let t = Transaction {
+    ..transaction.placeholder,
+    mint: assets.zero |> assets.add(policy, user_asset_name(body), -1),
+  }
+  check_burn(t, policy, body)
 }

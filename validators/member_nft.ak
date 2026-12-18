@@ -31,7 +31,7 @@ validator member_nft(vault_hash: ScriptHash) {
   mint(redeemer: MintRedeemer, policy_id: PolicyId, self: Transaction) {
     when redeemer is {
       Subscribe { seed } -> check_subscribe(self, policy_id, vault_hash, seed)
-      BurnPair -> check_burn(self, policy_id)
+      BurnPair { body } -> check_burn(self, policy_id, body)
     }
   }
 
