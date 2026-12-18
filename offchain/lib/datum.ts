@@ -56,7 +56,8 @@ export const rCancel = () => mConStr(3, []);
 /** Subscribe { seed: OutputReference }; a V3 OutputReference is Constr 0 [tx id, index]. */
 export const rSubscribe = (seedTxHash: string, seedIndex: number) =>
   mConStr0([mConStr0([seedTxHash, seedIndex])]);
-export const rBurnPair = () => mConStr1([]);
+/** BurnPair { body }: the pair being burned must be exactly this membership's. */
+export const rBurnPair = (tokenBody: string) => mConStr1([tokenBody]);
 
 // BatchRedeemer: Collect
 export const rCollect = () => mConStr0([]);

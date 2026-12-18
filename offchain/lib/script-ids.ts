@@ -6,7 +6,7 @@
 /** Hash of the vault (spend) script. */
 export const VAULT_HASH = "6f1496a473dfc0aa17ded39fa873980b1599a59ef0fb1fbdbcca0595";
 /** Member-NFT policy id (the member_nft script, parameterised by VAULT_HASH). */
-export const POLICY_ID = "a482a5500a7a7ccec1b49a7f8bb0792e6be8d05f37e842cd3187d02c";
+export const POLICY_ID = "ae3765ab2dc80b9d3c5b0815a2f71a71bbc452de3e259336b9252830";
 /** Preprod enterprise address holding vault UTxOs. */
 export const VAULT_ADDRESS = "addr_test1wph3f94yw00up2shmmfel2rnnq93txd9nmc0k8aahn9qt9g9zu9hy";
 
@@ -16,6 +16,6 @@ export const VAULT_ADDRESS = "addr_test1wph3f94yw00up2shmmfel2rnnq93txd9nmc0k8aa
  * the spend handler rejects, so they can never be spent or removed.
  */
 export const REF_SCRIPTS = {
-  vault: { txHash: "318076d0097576003f0954bb01cfaa172c9a2a3aea82e15e09aa89d12d8bc4c7", outputIndex: 0 },
-  member: { txHash: "318076d0097576003f0954bb01cfaa172c9a2a3aea82e15e09aa89d12d8bc4c7", outputIndex: 1 },
+  vault: { txHash: "1372e4ccd434c1b65c0935cbe8006878ed03a81f2d68e0f063e744e2e740983f", outputIndex: 0 },
+  member: { txHash: "1372e4ccd434c1b65c0935cbe8006878ed03a81f2d68e0f063e744e2e740983f", outputIndex: 1 },
 } as const;

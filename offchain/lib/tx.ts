@@ -65,7 +65,7 @@ async function signFull(wallet: VaultWallet, unsignedTx: string): Promise<string
   return wallet.signTx(unsignedTx, true);
 }
 
-import { koiosBase, newTxBuilder } from "./provider";
+import { getProvider, koiosBase, newTxBuilder } from "./provider";
 import { REF_SCRIPTS } from "./script-ids";
 import { POLICY_ID, VAULT_ADDRESS, REWARD_ADDRESS } from "./blueprint";
 import {
@@ -139,6 +139,8 @@ const TIP_SAFETY_SLOTS = 20; // ~20s behind the reported tip
 // Upper validity bound, in slots after the lower one. The validators accept
 // a range of at most 5 minutes (so "now" cannot be backdated); 4 leaves room.
 const VALIDITY_SLOTS = 240;
+
+const notDueYet = "Not due on-chain yet — the chain clock trails yours by up to 30 s. Try again shortly.";
 
 /** Token body for a seed input: the first 16 bytes of blake2b-256 over the
  *  output index byte followed by the tx id (mirrors types.ak token_body_of). */
@@ -227,6 +229,8 @@ export async function subscribe(
     .txOutInlineDatumValue(vaultDatum(datum))
     // First cycle paid to the provider up front.
     .txOut(providerAddress, [lovelace(BASE_FEE_LOVELACE)])
+    // The policy requires the subscriber named in the datum to sign.
+    .requiredSignerHash(subscriberVkh)
     .invalidBefore(slot)
     .invalidHereafter(slot + VALIDITY_SLOTS)
     // The User NFT is not given an output of its own: as minted value nobody
@@ -285,6 +289,7 @@ export async function charge(
   const utxos = await getParsedUtxos(wallet);
 
   const { ms: nowMs, slot } = await nowAligned();
+  if (vault.nextCharge > nowMs) throw new Error(notDueYet);
   const newCycles = vault.paidCycles + 1;
   const fee = feeFor(newCycles);
   const next: VaultDatum = {
@@ -348,11 +353,11 @@ export async function cancel(
     .mintPlutusScriptV3()
     .mint("-1", POLICY_ID, refAssetName(vault.tokenBody))
     .mintTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
-    .mintRedeemerValue(rBurnPair())
+    .mintRedeemerValue(rBurnPair(vault.tokenBody))
     .mintPlutusScriptV3()
     .mint("-1", POLICY_ID, userAssetName(vault.tokenBody))
     .mintTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
-    .mintRedeemerValue(rBurnPair())
+    .mintRedeemerValue(rBurnPair(vault.tokenBody))
     .requiredSignerHash(vault.subscriber)
     // Remaining ADA refunds to the canceller via change.
     .changeAddress(changeAddress)
@@ -379,6 +384,18 @@ export async function batchCollect(
   const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
   const { ms: nowMs, slot } = await nowAligned();
+  // The contract bills from the tx's lower bound, which trails the wall
+  // clock; a vault due only by the local clock would fail the whole batch.
+  vaultUtxos = vaultUtxos.filter((u) => parseVaultDatum(u.output.plutusData!).nextCharge <= nowMs);
+  if (vaultUtxos.length === 0) throw new Error(notDueYet);
+
+  // A reward withdrawal must take the account's whole balance. It is zero
+  // unless someone sends a refund there, which would otherwise block every
+  // batch; whatever sits there goes to the provider with the fees.
+  const rewards = await getProvider()
+    .fetchAccountInfo(REWARD_ADDRESS)
+    .then((a) => a.rewards || "0")
+    .catch(() => "0");
 
   const tx = newTxBuilder();
 
@@ -414,7 +431,7 @@ export async function batchCollect(
   tx
     // The withdraw-zero that runs the central validation once.
     .withdrawalPlutusScriptV3()
-    .withdrawal(REWARD_ADDRESS, "0")
+    .withdrawal(REWARD_ADDRESS, rewards)
     .withdrawalTxInReference(MEMBER_REF.txHash, MEMBER_REF.outputIndex)
     .withdrawalRedeemerValue(rCollect())
     // Total fees to the provider, after every continuing vault output.

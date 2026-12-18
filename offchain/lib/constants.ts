@@ -18,6 +18,10 @@ export const CYCLE_INTERVAL_MS = 600_000;
 export const BASE_FEE_LOVELACE = 10_000_000;
 // Smallest TopUp the vault accepts (types.ak min_topup_lovelace).
 export const MIN_TOPUP_LOVELACE = 1_000_000;
+// How far the contract's "now" trails the wall clock: a tx's lower validity
+// bound is 20 slots behind the chain tip (lib/tx.ts), and the tip itself runs
+// a few seconds behind. A vault only counts as due once it is due on-chain.
+export const CHAIN_LAG_MS = 30_000;
 
 export type Tier = "Bronze" | "Silver" | "Gold";
 

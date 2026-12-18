@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { UTxO } from "@meshsdk/core";
 import type { VaultDatum } from "./datum";
 import { VAULT_ADDRESS } from "./script-ids";
-import { tierOf, type Tier } from "./constants";
+import { PROVIDER_ADDRESS, tierOf, type Tier } from "./constants";
+import { pubKeyHashOf } from "./address";
 
 export type Vault = {
   utxo: UTxO;
@@ -76,6 +77,8 @@ export function useVaults() {
   return { vaults, loading, error, refetch };
 }
 
+const PROVIDER_VKH = pubKeyHashOf(PROVIDER_ADDRESS);
+
 /** The single vault owned by this subscriber (by datum.subscriber vkh), if any. */
 export function useMyVault(subscriberVkh: string | null) {
   const { vaults, loading, error, refetch } = useVaults();
@@ -84,7 +87,9 @@ export function useMyVault(subscriberVkh: string | null) {
   // card is stable across reloads instead of following Koios' UTxO order.
   const vault = subscriberVkh
     ? vaults
-        .filter((v) => v.datum.subscriber === subscriberVkh)
+        // Only this service's vaults: the policy is shared, so a vault with
+        // another provider could be anyone's, not a membership of ours.
+        .filter((v) => v.datum.subscriber === subscriberVkh && v.datum.provider === PROVIDER_VKH)
         .sort((a, b) => a.memberNumber - b.memberNumber)[0] ?? null
     : null;
   return { vault, loading, error, refetch };

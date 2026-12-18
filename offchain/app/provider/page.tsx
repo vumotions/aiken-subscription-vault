@@ -6,7 +6,7 @@ import { pubKeyHashOf } from "@/lib/address";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
 import { searchEntries } from "@/lib/search-entries";
-import { CYCLE_INTERVAL_MS, feeFor, tierOf, canCollect, VAULT_MIN_LOVELACE } from "@/lib/constants";
+import { CHAIN_LAG_MS, CYCLE_INTERVAL_MS, feeFor, tierOf, canCollect, VAULT_MIN_LOVELACE } from "@/lib/constants";
 import { useVaults, type Vault } from "@/lib/use-vaults";
 import { useTxRunner } from "@/components/tx-status";
 import { openWalletPicker } from "@/components/wallet-connect";
@@ -17,7 +17,8 @@ const ada = (lovelace: number) =>
 type Status = "due" | "low" | "scheduled";
 
 function statusOf(v: Vault, now: number): Status {
-  if (v.nextChargeMs > now) return "scheduled";
+  // Due once the contract agrees, not the moment the local clock does.
+  if (v.nextChargeMs > now - CHAIN_LAG_MS) return "scheduled";
   return canCollect(v.balanceLovelace, v.paidCycles) ? "due" : "low";
 }
 
@@ -162,8 +163,8 @@ export default function ProviderPage() {
   const mine = vkh ? vaults.filter((v) => v.datum.provider === vkh).length : null;
 
   const onCharge = (v: Vault) => {
-    if (v.nextChargeMs > Date.now())
-      return notify("Charge", `#${String(v.memberNumber).padStart(4, "0")} isn't due for another ${clock(v.nextChargeMs - Date.now())}.`);
+    if (statusOf(v, now) === "scheduled")
+      return notify("Charge", `#${String(v.memberNumber).padStart(4, "0")} isn't due for another ${clock(v.nextChargeMs + CHAIN_LAG_MS - now)}.`);
     if (!canCollect(v.balanceLovelace, v.paidCycles))
       return notify(
         "Charge",
@@ -258,7 +259,7 @@ export default function ProviderPage() {
             ) : (
               sorted.map((v) => {
                 const st = statusOf(v, now);
-                const remaining = v.nextChargeMs - now;
+                const remaining = v.nextChargeMs + CHAIN_LAG_MS - now;
                 const tier = tierOf(v.paidCycles);
                 const progress = st === "scheduled" ? 1 - remaining / CYCLE_INTERVAL_MS : 1;
                 const notMine = Boolean(vkh) && v.datum.provider !== vkh;
