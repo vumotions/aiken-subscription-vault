@@ -10,6 +10,7 @@ import { CYCLE_INTERVAL_MS, feeFor, tierOf } from "@/lib/constants";
 import { useVaults, type Vault } from "@/lib/use-vaults";
 import { charge, batchCollect } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
+import { changeAddressOf } from "@/lib/tx";
 import { openWalletPicker } from "@/components/wallet-connect";
 
 const ada = (lovelace: number) =>
@@ -138,7 +139,7 @@ export default function ProviderPage() {
     (async () => {
       if (!connected) return setVkh(null);
       try {
-        const { pubKeyHash } = deserializeAddress(await wallet.getChangeAddress());
+        const { pubKeyHash } = deserializeAddress(await changeAddressOf(wallet));
         if (live) setVkh(pubKeyHash);
       } catch {
         if (live) setVkh(null);

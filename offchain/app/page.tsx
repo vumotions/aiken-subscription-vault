@@ -11,6 +11,7 @@ import { searchEntries } from "@/lib/search-entries";
 import { useMyVault } from "@/lib/use-vaults";
 import { subscribe, topUp, cancel } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
+import { changeAddressOf } from "@/lib/tx";
 import { openWalletPicker } from "@/components/wallet-connect";
 import { HowItWorks } from "@/components/how-it-works";
 
@@ -40,7 +41,7 @@ export default function PortalPage() {
         return;
       }
       try {
-        const addr = await wallet.getChangeAddress();
+        const addr = await changeAddressOf(wallet);
         const { pubKeyHash } = deserializeAddress(addr);
         if (active) setVkh(pubKeyHash);
       } catch {
@@ -72,7 +73,7 @@ export default function PortalPage() {
         `this wallet already has vault #${String(vault.memberNumber).padStart(6, "0")} — top it up instead.`,
       );
     run(async () => {
-      const addr = await wallet.getChangeAddress();
+      const addr = await changeAddressOf(wallet);
       let body = Date.now().toString(16);
       if (body.length % 2) body = "0" + body;
       const hash = await subscribe(wallet, {

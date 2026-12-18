@@ -34,15 +34,34 @@ import {
 // below picks whichever one actually gives parsed UTxOs.
 export interface VaultWallet {
   getChangeAddress(): Promise<string>;
+  getChangeAddressBech32?(): Promise<string>;
   getUtxos(): Promise<UTxO[] | string[]>;
   getUtxosMesh?(): Promise<UTxO[]>;
   signTx(unsignedTx: string, partialSign?: boolean): Promise<string>;
+  signTxReturnFullTx?(unsignedTx: string, partialSign?: boolean): Promise<string>;
   submitTx(signedTx: string): Promise<string>;
 }
+
+// Same split for the other two raw CIP-30 methods on the browser wallet:
+// `getChangeAddress()` is CBOR hex (not bech32) and `signTx()` returns only a
+// witness set (not a signed tx). The browser wallet exposes `…Bech32` /
+// `…ReturnFullTx` variants; the CLI's MeshWallet already returns bech32 and a
+// full signed tx from the plain methods.
 
 async function getParsedUtxos(wallet: VaultWallet): Promise<UTxO[]> {
   if (wallet.getUtxosMesh) return wallet.getUtxosMesh();
   return (await wallet.getUtxos()) as UTxO[];
+}
+
+/** The wallet's change address as bech32, whichever wallet class it is. */
+export async function changeAddressOf(wallet: VaultWallet): Promise<string> {
+  if (wallet.getChangeAddressBech32) return wallet.getChangeAddressBech32();
+  return wallet.getChangeAddress();
+}
+
+async function signFull(wallet: VaultWallet, unsignedTx: string): Promise<string> {
+  if (wallet.signTxReturnFullTx) return wallet.signTxReturnFullTx(unsignedTx, true);
+  return wallet.signTx(unsignedTx, true);
 }
 
 import { koiosBase, newTxBuilder, newTxBuilderNoEval } from "./provider";
@@ -125,7 +144,7 @@ async function signSubmit(
   wallet: VaultWallet,
   unsignedTx: string,
 ): Promise<string> {
-  const signed = await wallet.signTx(unsignedTx, true);
+  const signed = await signFull(wallet, unsignedTx);
   return wallet.submitTx(signed);
 }
 
@@ -143,7 +162,7 @@ export async function subscribe(
   const { memberNumber, tokenBodyHex, providerAddress } = params;
   const depositLovelace = params.depositLovelace ?? BASE_FEE_LOVELACE;
 
-  const changeAddress = await wallet.getChangeAddress();
+  const changeAddress = await changeAddressOf(wallet);
   const subscriberVkh = deserializeAddress(changeAddress).pubKeyHash;
   const providerVkh = deserializeAddress(providerAddress).pubKeyHash;
   const utxos = await getParsedUtxos(wallet);
@@ -195,7 +214,7 @@ export async function topUp(
   addLovelace: number,
 ): Promise<string> {
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
-  const changeAddress = await wallet.getChangeAddress();
+  const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
 
   const tx = newTxBuilder();
@@ -229,7 +248,7 @@ export async function charge(
   vaultUtxo: UTxO,
 ): Promise<string> {
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
-  const changeAddress = await wallet.getChangeAddress();
+  const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
 
   const { ms: nowMs, slot } = await nowAligned();
@@ -276,7 +295,7 @@ export async function cancel(
   vaultUtxo: UTxO,
 ): Promise<string> {
   const vault = parseVaultDatum(vaultUtxo.output.plutusData!);
-  const changeAddress = await wallet.getChangeAddress();
+  const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
 
   const tx = newTxBuilder();
@@ -322,7 +341,7 @@ export async function batchCollect(
 ): Promise<string> {
   if (vaultUtxos.length === 0) throw new Error("batchCollect: no vaults");
 
-  const changeAddress = await wallet.getChangeAddress();
+  const changeAddress = await changeAddressOf(wallet);
   const utxos = await getParsedUtxos(wallet);
   const { ms: nowMs, slot } = await nowAligned();
 
