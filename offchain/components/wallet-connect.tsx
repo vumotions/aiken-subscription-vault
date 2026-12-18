@@ -135,11 +135,25 @@ function AccountMenu() {
       {open ? (
         <div className="acct__menu" role="menu">
           <div className="acct__head">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={iconOf(name)} alt="" />
-            <div>
-              <div className="acct__name">{labelOf(name)}</div>
-              <span className="mb-eyebrow mb-eyebrow--sm">Cardano · Preprod</span>
+            <span className="acct__avatar">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={iconOf(name)} alt="" />
+            </span>
+            <div className="acct__id">
+              <div className="acct__idrow">
+                <span className="acct__short" title={address}>
+                  {address ? short(address) : "…"}
+                </span>
+                <button className="acct__iconbtn" onClick={copy} aria-label="Copy address" title="Copy address">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+                    <rect x="5" y="5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
+                    <path d="M3 10.5V4.2C3 3.5 3.5 3 4.2 3h6.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+              <span className="acct__sub">
+                {labelOf(name)} · Cardano Preprod
+              </span>
             </div>
           </div>
 
@@ -149,17 +163,19 @@ function AccountMenu() {
               {lovelace === null ? "—" : ada(lovelace)}
               <em> ₳</em>
             </span>
+            <span className="acct__note">test ADA · no real value</span>
           </div>
 
-          <button className="acct__addrrow" onClick={copy} role="menuitem" title="Copy address">
-            <span>{address}</span>
-            <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-              <rect x="5" y="5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M3 10.5V4.2C3 3.5 3.5 3 4.2 3h6.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </button>
-
           <div className="acct__actions">
+            <button className="acct__item" role="menuitem" onClick={copy}>
+              <span className="acct__ico" aria-hidden>
+                <svg viewBox="0 0 16 16" fill="none">
+                  <rect x="5" y="5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M3 10.5V4.2C3 3.5 3.5 3 4.2 3h6.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </span>
+              Copy address
+            </button>
             <a
               className="acct__item"
               role="menuitem"
@@ -167,8 +183,31 @@ function AccountMenu() {
               target="_blank"
               rel="noreferrer"
             >
-              View on Cardanoscan <span aria-hidden>↗</span>
+              <span className="acct__ico" aria-hidden>
+                <svg viewBox="0 0 16 16" fill="none">
+                  <circle cx="7.2" cy="7.2" r="4.2" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M10.3 10.3 13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </span>
+              View on Cardanoscan
+              <span className="acct__ext" aria-hidden>↗</span>
             </a>
+            <a
+              className="acct__item"
+              role="menuitem"
+              href="https://docs.cardano.org/cardano-testnets/tools/faucet"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span className="acct__ico" aria-hidden>
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path d="M8 2.5c2 2.6 3.4 4.5 3.4 6.2a3.4 3.4 0 1 1-6.8 0C4.6 7 6 5.1 8 2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                </svg>
+              </span>
+              Get test ADA
+              <span className="acct__ext" aria-hidden>↗</span>
+            </a>
+            <div className="acct__sep" />
             <button
               className="acct__item acct__item--danger"
               role="menuitem"
@@ -177,6 +216,11 @@ function AccountMenu() {
                 disconnect();
               }}
             >
+              <span className="acct__ico" aria-hidden>
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path d="M6.5 3H4.2C3.5 3 3 3.5 3 4.2v7.6c0 .7.5 1.2 1.2 1.2h2.3M10 5l3 3-3 3M13 8H6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
               Disconnect
             </button>
           </div>
