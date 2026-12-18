@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWallet, useWalletList } from "@meshsdk/react";
 import { SlidingThumb } from "@/shared/ui/motion/sliding-thumb";
+import { friendlyError, toast } from "./toaster";
 
 /** Curated Cardano wallet catalogue. The dropdown always lists these; install
  *  state is resolved at runtime against the CIP-30 wallet list. Every entry
@@ -24,7 +25,40 @@ export function openWalletPicker() {
   window.dispatchEvent(new Event(OPEN_WALLET_EVENT));
 }
 
+/** Reports the wallet connection lifecycle as toasts: connected (and on the
+ *  right network), failed with a reason, or disconnected. Before this, a
+ *  failed `enable()` left only a spinner that quietly stopped. */
+function useWalletToasts() {
+  const { connected, connecting, name, wallet, error } = useWallet();
+  const [was, setWas] = useState({ connected, connecting });
+
+  useEffect(() => {
+    const label = KNOWN_WALLETS.find((k) => k.key === name)?.label ?? name ?? "Wallet";
+    if (connected && !was.connected) {
+      (async () => {
+        try {
+          const net = await wallet.getNetworkId();
+          if (net !== 0) {
+            toast({ tone: "error", text: `${label} is on Mainnet — switch it to Preprod, then reconnect.` });
+            return;
+          }
+        } catch {
+          /* network check is best-effort */
+        }
+        toast({ tone: "success", text: `Connected to ${label} on Preprod` });
+      })();
+    }
+    if (was.connecting && !connecting && !connected && error) {
+      toast({ tone: "error", text: `Couldn't connect — ${friendlyError(error)}` });
+    }
+    if (was.connected && !connected && !connecting) toast({ tone: "info", text: "Wallet disconnected" });
+    setWas({ connected, connecting });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected, connecting, error]);
+}
+
 export function WalletConnect() {
+  useWalletToasts();
   const installed = useWalletList();
   const { connected, name, connecting, disconnect } = useWallet();
   const [open, setOpen] = useState(false);
@@ -226,6 +260,19 @@ function WalletList({ onPicked }: { onPicked: () => void }) {
   );
 }
 
+/** Orbit slots as [angle in degrees, ring] around the vault core. Rings are
+ *  ellipses (rx, ry in rem) so the wallets spread across the wide stage. */
+const ORBIT_RINGS = { inner: [5.2, 3.3], outer: [10.6, 3.9] } as const;
+const ORBIT_SLOTS: Array<[number, keyof typeof ORBIT_RINGS]> = [
+  [-125, "inner"],
+  [-55, "inner"],
+  [90, "inner"],
+  [200, "outer"],
+  [160, "outer"],
+  [-20, "outer"],
+  [20, "outer"],
+];
+
 /** Centered wallet modal for in-page CTAs. Built on getlayers' own modal
  *  language (`.modal-backdrop` / `.modal-panel` / `.modal-body` values read
  *  off their stylesheet) rather than an enlarged copy of the header dropdown:
@@ -286,10 +333,25 @@ export function WalletModal() {
                 <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.4" />
               </svg>
             </span>
-            {tiles.slice(0, 3).map((t, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={t.key} className={`wm__sat wm__sat--${i + 1}`} src={t.art} alt="" />
-            ))}
+            {tiles.map((t, i) => {
+              // Every wallet orbits the vault: three on the inner ring, the
+              // rest on the outer ring, kept to the sides so none is clipped
+              // by the stage's top or bottom edge.
+              const [deg, ring] = ORBIT_SLOTS[i % ORBIT_SLOTS.length];
+              const [rx, ry] = ORBIT_RINGS[ring];
+              const rad = (deg * Math.PI) / 180;
+              return (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={t.key}
+                  className="wm__sat"
+                  data-ready={t.found ? "" : undefined}
+                  src={t.art}
+                  alt=""
+                  style={{ left: `${Math.cos(rad) * rx}rem`, top: `${Math.sin(rad) * ry}rem`, animationDelay: `${-i * 0.8}s` }}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -308,7 +370,7 @@ export function WalletModal() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={t.art} alt="" />
                     <span className="wm__tile-name">{t.label}</span>
-                    <span className="wm__tile-state">Detected</span>
+                    <span className="wm__tile-state">Connect →</span>
                   </button>
                 </li>
               ) : (

@@ -15,6 +15,8 @@ export type MegaCard = {
   badge?: string
   tone: [string, string]
   art?: string
+  /** Live mini preview drawn over the aurora backdrop. */
+  preview?: React.ReactNode
 }
 export type MegaCategory = { label: string; href: string; glyph: string; cards: MegaCard[] }
 
@@ -136,6 +138,7 @@ export function LxMegaMenu({
                         <span className="lx-aurora__layer lx-aurora__layer--b" />
                       </span>
                     )}
+                    {card.preview ? <span className="lx-mega__preview">{card.preview}</span> : null}
                     {card.badge ? <span className="lx-mega__badge">{card.badge}</span> : null}
                   </span>
                   <span className="lx-mega__caption">

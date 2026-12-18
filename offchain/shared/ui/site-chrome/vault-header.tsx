@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { springs } from "@/shared/lib/motion/spring-presets";
 import { Spark } from "@/shared/ui/spark";
 import { WalletConnect, WalletModal } from "@/components/wallet-connect";
+import { Toaster } from "@/components/toaster";
 import { VaughnWordmark } from "@/components/vaughn-wordmark";
 import { LxMegaMenu, type MegaCategory } from "./lx-mega-menu";
+import { megaPreviews } from "@/components/mega-previews";
 import { LxSearchDialog, type SearchEntry } from "./lx-search-dialog";
 
 type NavEntry = { label: string; href: string; mega?: MegaCategory[] };
@@ -33,7 +35,7 @@ const protocolCategories: MegaCategory[] = [
     glyph: "▦",
     cards: [
       { title: "Charge on deadline", href: "/provider", tone: [PERI, PEACH] },
-      { title: "Batch Collect", href: "/provider", badge: "Fast", tone: [PEACH, SILVER] },
+      { title: "Batch Collect", href: "/provider", tone: [PEACH, SILVER] },
       { title: "Status dashboard", href: "/provider", tone: [SILVER, PERI] },
     ],
   },
@@ -48,6 +50,9 @@ const protocolCategories: MegaCategory[] = [
     ],
   },
 ];
+
+// Every card shows the feature it links to.
+for (const cat of protocolCategories) for (const card of cat.cards) card.preview = megaPreviews[card.title];
 
 const nav: NavEntry[] = [
   { label: "Portal", href: "/" },
@@ -145,6 +150,7 @@ export function VaultHeader({
         <div className="lx-header__actions">
           <WalletConnect />
           <WalletModal />
+          <Toaster />
         </div>
       </header>
 
