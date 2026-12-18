@@ -399,52 +399,80 @@ export function WalletModal() {
           </>
         ) : (
           <div className="wm__status" data-kind={view.kind}>
-            <div className="wm__mark">
-              <span className="wm__mark-ring" aria-hidden />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={iconOf(view.key)} alt="" />
-              {view.kind !== "connecting" ? (
-                <span className="wm__badge" aria-hidden>
-                  {view.kind === "done" ? (
-                    <svg viewBox="0 0 16 16" fill="none">
-                      <path d="M4.5 8.3l2.3 2.2 4.7-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 16 16" fill="none">
-                      <path d="M8 4.6v4.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                      <circle cx="8" cy="11.2" r="1" fill="currentColor" />
-                    </svg>
-                  )}
-                </span>
-              ) : null}
-            </div>
-
-            <h2 id="wm-title" className="wm__title">
-              {view.kind === "connecting" && `Approve in ${labelOf(view.key)}`}
-              {view.kind === "done" && `Connected to ${labelOf(view.key)}`}
-              {view.kind === "error" && (view.message.includes("Mainnet") ? "Wrong network" : "Couldn't connect")}
-            </h2>
-            <p className="wm__desc">
-              {view.kind === "connecting" &&
-                (slow
-                  ? `Still waiting on ${labelOf(view.key)}. Pick an account and Authorize in its window — or, if it never opened, click the ${labelOf(view.key)} icon in your toolbar and try again.`
-                  : `${labelOf(view.key)} opened a request — pick an account and choose Authorize to continue.`)}
-              {view.kind === "done" && "You're on Preprod. Your vault is loading."}
-              {view.kind === "error" && view.message}
-            </p>
-
-            {view.kind !== "done" ? (
-              <div className="wm__actions">
-                <button className="wm-btn wm-btn--secondary" onClick={() => setView({ kind: "list" })}>
-                  Choose another wallet
-                </button>
-                {view.kind === "error" || slow ? (
-                  <button className="wm-btn wm-btn--primary" onClick={() => start(view.key)}>
-                    Try again
-                  </button>
+            {/* Same stage band as the picker, with the chosen wallet at its core. */}
+            <div className="wm__stage wm__stage--status" aria-hidden>
+              <div className="wm__mark">
+                <span className="wm__mark-ring" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={iconOf(view.key)} alt="" />
+                {view.kind !== "connecting" ? (
+                  <span className="wm__badge">
+                    {view.kind === "done" ? (
+                      <svg viewBox="0 0 16 16" fill="none">
+                        <path d="M4.5 8.3l2.3 2.2 4.7-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 16 16" fill="none">
+                        <path d="M8 4.6v4.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                        <circle cx="8" cy="11.2" r="1" fill="currentColor" />
+                      </svg>
+                    )}
+                  </span>
                 ) : null}
               </div>
-            ) : null}
+            </div>
+
+            <div className="wm__body">
+              <span className="mb-eyebrow mb-eyebrow--sm wm__state" data-kind={view.kind}>
+                {view.kind === "connecting" && `${labelOf(view.key)} · awaiting approval`}
+                {view.kind === "done" && `${labelOf(view.key)} · Preprod`}
+                {view.kind === "error" && (view.kind === "error" && view.message.includes("Mainnet") ? `${labelOf(view.key)} · Mainnet` : `${labelOf(view.key)} · error`)}
+              </span>
+              <h2 id="wm-title" className="wm__title">
+                {view.kind === "connecting" && `Approve in ${labelOf(view.key)}`}
+                {view.kind === "done" && `Connected to ${labelOf(view.key)}`}
+                {view.kind === "error" && (view.kind === "error" && view.message.includes("Mainnet") ? "Switch to Preprod" : "Couldn't connect")}
+              </h2>
+              <p className="wm__desc">
+                {view.kind === "connecting" &&
+                  (slow
+                    ? `Still waiting on ${labelOf(view.key)}. Pick an account and Authorize in its window — if it never opened, click the ${labelOf(view.key)} icon in your toolbar.`
+                    : `${labelOf(view.key)} opened a request. Pick an account and choose Authorize to continue.`)}
+                {view.kind === "done" && "You're on Preprod. Your vault is loading."}
+                {view.kind === "error" &&
+                  (view.kind === "error" && view.message.includes("Mainnet")
+                    ? `${labelOf(view.key)} is on Mainnet, where this vault doesn't exist. Switch its network, then try again.`
+                    : view.message)}
+              </p>
+
+              {view.kind === "error" && view.kind === "error" && view.message.includes("Mainnet") ? (
+                <ol className="wm__steps">
+                  <li>
+                    <b>1</b>Open {labelOf(view.key)} → <em>Settings</em>
+                  </li>
+                  <li>
+                    <b>2</b>
+                    <em>Network</em> → <em>Testnet</em> → <em>Confirm</em>
+                  </li>
+                  <li>
+                    <b>3</b>Choose <em>Preprod</em> if asked, then Try again
+                  </li>
+                </ol>
+              ) : null}
+
+              {view.kind !== "done" ? (
+                <div className="wm__actions">
+                  <button className="wm-btn wm-btn--secondary" onClick={() => setView({ kind: "list" })}>
+                    Choose another wallet
+                  </button>
+                  {view.kind === "error" || slow ? (
+                    <button className="wm-btn wm-btn--primary" onClick={() => start(view.key)}>
+                      Try again
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
       </div>
