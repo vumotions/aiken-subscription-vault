@@ -45,7 +45,7 @@ async function getParsedUtxos(wallet: VaultWallet): Promise<UTxO[]> {
   return (await wallet.getUtxos()) as UTxO[];
 }
 
-import { newTxBuilder, newTxBuilderNoEval } from "./provider";
+import { koiosBase, newTxBuilder, newTxBuilderNoEval } from "./provider";
 import {
   POLICY_ID,
   PLUTUS_SCRIPT,
@@ -114,7 +114,7 @@ function enterpriseAddress(vkh: string): string {
 const TIP_SAFETY_SLOTS = 20; // ~20s behind the reported tip
 
 async function nowAligned(): Promise<{ ms: number; slot: number }> {
-  const res = await fetch("https://preprod.koios.rest/api/v1/tip");
+  const res = await fetch(`${koiosBase()}/tip`);
   const [tip] = (await res.json()) as [{ abs_slot: number }];
   const slot = tip.abs_slot - TIP_SAFETY_SLOTS;
   const ms = slotToBeginUnixTime(slot, SLOT_CONFIG_NETWORK.preprod);
