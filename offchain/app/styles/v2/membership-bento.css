@@ -215,6 +215,21 @@
 /* ---- Loading: wallet known, vault not read yet --------------------------
    Rings show a neutral track with an orbiting scan; numbers become skeleton
    bars of their own width, so nothing moves when the data lands. */
+/* Empty: connected wallet without a vault. Same skeleton geometry, no
+   shimmer — chain-derived values read as an em dash, rings sit empty. */
+.mb[data-empty] .mb-ring { --tone: #a6a6a6; }
+.mb[data-empty] .mb-ring__arc { opacity: 0; }
+.mb[data-empty] .mb-ring__value,
+.mb[data-empty] .mb-floor dd,
+.mb[data-empty] .mb-tree li > span:first-child { font-size: 0; }
+.mb[data-empty] .mb-ring__value::after,
+.mb[data-empty] .mb-floor dd::after,
+.mb[data-empty] .mb-tree li:not(.mb-tree__root):not(.mb-tree__foot) > span:first-child::after { content: "—"; font-size: 1.4rem; color: #6e6e6e; }
+.mb[data-empty] .mb-tree li:not(.mb-tree__root):not(.mb-tree__foot) > span:first-child::after { font-size: 0.8rem; }
+.mb[data-empty] .mb-tree__root > span:first-child,
+.mb[data-empty] .mb-tree__foot > span:first-child { font-size: inherit; }
+.mb[data-empty] .mb-chip { opacity: 0.45; }
+.mb[data-empty] .mb-chip svg { visibility: hidden; }
 .mb[data-loading] .mb-ring { --tone: #a6a6a6; }
 .mb[data-loading] .mb-ring__arc,
 .mb[data-loading] .mb-ring__value { opacity: 0; }

@@ -163,6 +163,7 @@ export default function PortalPage() {
             data={cardData}
             live={Boolean(vault)}
             loading={loading}
+            empty={connected && !vault}
             connected={connected}
             busy={busy}
             onSubscribe={onSubscribe}

@@ -154,6 +154,7 @@ export function MembershipBento({
   data,
   live,
   loading = false,
+  empty = false,
   connected,
   busy,
   onSubscribe,
@@ -164,6 +165,8 @@ export function MembershipBento({
   live: boolean;
   /** Wallet connected (or restoring) but its vault not read yet: skeletons, empty rings. */
   loading?: boolean;
+  /** Wallet connected, no vault: an empty card, never the demo numbers. */
+  empty?: boolean;
   connected: boolean;
   /** Label of the action awaiting a signature ("Subscribe" | "Top up" | "Cancel"). */
   busy: string | null;
@@ -190,7 +193,7 @@ export function MembershipBento({
   const user = CIP68_USER_LABEL + data.tokenBody;
 
   return (
-    <div className="mb" data-loading={loading ? "" : undefined} aria-busy={loading}>
+    <div className="mb" data-loading={loading ? "" : undefined} data-empty={empty && !loading ? "" : undefined} aria-busy={loading}>
       <div className="mb-head">
         <div>
           <span className="mb-eyebrow">Your membership</span>
@@ -204,9 +207,11 @@ export function MembershipBento({
       <div className="mb-grid">
         <Card
           icon={IconGauge}
-          title={loading ? "Reading your vault…" : !funded ? "Top up to stay active" : due ? "This cycle is due" : "Next pull, on schedule"}
+          title={loading ? "Reading your vault…" : empty ? "No vault yet" : !funded ? "Top up to stay active" : due ? "This cycle is due" : "Next pull, on schedule"}
           text={
-            !loading && !funded
+            empty && !loading
+              ? "Subscribe to lock ADA and pay cycle one. After that the provider can pull exactly one fee per 10-minute cycle — never early, never twice."
+              : !loading && !funded
               ? `The next ${ada(nextFee)} ₳ fee would leave less than Cardano's ${ada(VAULT_MIN_LOVELACE)} ₳ minimum in the vault. Top up and the provider can collect again.`
               : "The provider can only charge once the deadline passes — exactly one cycle, never more, however late."
           }
@@ -246,8 +251,8 @@ export function MembershipBento({
         <Card
           tone="periwinkle"
           icon={IconStairs}
-          title={loading ? "Your tier" : `${tier} tier, ${ada(nextFee)} ₳ a cycle`}
-          text={loading ? "Your discount is read straight from your on-chain cycle count." : nextRung ? `${nextRung[1] - data.paidCycles} more cycle${nextRung[1] - data.paidCycles === 1 ? "" : "s"} to ${nextRung[0]}. The discount is read straight from your on-chain count.` : "Top tier reached — every cycle from here bills at the lowest rate."}
+          title={loading || empty ? "Your tier" : `${tier} tier, ${ada(nextFee)} ₳ a cycle`}
+          text={loading ? "Your discount is read straight from your on-chain cycle count." : empty ? "Everyone starts at Bronze (10 ₳). Stay 3 cycles for Silver (9 ₳), 6 for Gold (8 ₳) — read from your on-chain count." : nextRung ? `${nextRung[1] - data.paidCycles} more cycle${nextRung[1] - data.paidCycles === 1 ? "" : "s"} to ${nextRung[0]}. The discount is read straight from your on-chain count.` : "Top tier reached — every cycle from here bills at the lowest rate."}
         >
           <div className="mb-tier">
             <Ring fraction={loading ? 0 : tierFraction} value={`${ada(nextFee)}₳`} size="4.5rem" label={`${tier} tier`} />
@@ -272,7 +277,7 @@ export function MembershipBento({
         <Card
           tone="lilac"
           icon={IconCard}
-          title={loading ? "Your CIP-68 card" : `CIP-68 card #${serial(data.memberNumber)}`}
+          title={loading || empty ? "Your CIP-68 card" : `CIP-68 card #${serial(data.memberNumber)}`}
           text="The reference token stays locked in the vault with your datum; the user token lives in your wallet. Cancel burns both."
         >
           <ul className="mb-tree">
