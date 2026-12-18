@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWallet, useWalletList } from "@meshsdk/react";
 import { friendlyError, toast } from "./toaster";
+import { deserializeAddress } from "@meshsdk/core";
+import { useMyVault } from "@/lib/use-vaults";
+import { tierOf } from "@/lib/constants";
 
 /** Curated Cardano wallet catalogue. Install state is resolved at runtime
  *  against the CIP-30 wallet list; every entry ships a bundled brand mark. */
@@ -51,7 +54,8 @@ function useWalletToasts() {
         } catch {
           /* network check is best-effort */
         }
-        toast({ tone: "success", text: `Connected to ${label} on Preprod` });
+        // A silent session restore on reload stays silent; user-initiated
+        // connects get their confirmation from the modal.
       })();
     }
     // A silent auto-reconnect (page reload) that fails has no modal to show it.
@@ -134,99 +138,118 @@ function AccountMenu() {
 
       {open ? (
         <div className="acct__menu" role="menu">
-          <div className="acct__head">
-            <span className="acct__avatar">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={iconOf(name)} alt="" />
+          {/* Hero wallet card — the menu's one visual moment. */}
+          <div className="acct__card">
+            <span className="lx-aurora" aria-hidden>
+              <span className="lx-aurora__layer lx-aurora__layer--a" />
+              <span className="lx-aurora__layer lx-aurora__layer--b" />
             </span>
-            <div className="acct__id">
-              <div className="acct__idrow">
-                <span className="acct__short" title={address}>
-                  {address ? short(address) : "…"}
-                </span>
-                <button className="acct__iconbtn" onClick={copy} aria-label="Copy address" title="Copy address">
-                  <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-                    <rect x="5" y="5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
-                    <path d="M3 10.5V4.2C3 3.5 3.5 3 4.2 3h6.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </div>
-              <span className="acct__sub">
-                {labelOf(name)} · Cardano Preprod
+            <div className="acct__cardtop">
+              <span className="acct__avatar">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={iconOf(name)} alt="" />
               </span>
+              <span className="acct__wallet">{labelOf(name)}</span>
+              <span className="acct__net">
+                <i aria-hidden />
+                Preprod
+              </span>
+            </div>
+            <div className="acct__cardbody">
+              <span className="acct__k">Balance</span>
+              <span className="acct__v">
+                {lovelace === null ? "—" : ada(lovelace)}
+                <em> ₳</em>
+              </span>
+              <button className="acct__addrbtn" onClick={copy} title={address}>
+                <span>{address ? short(address) : "…"}</span>
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+                  <rect x="5" y="5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M3 10.5V4.2C3 3.5 3.5 3 4.2 3h6.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </button>
             </div>
           </div>
 
-          <div className="acct__balance">
-            <span className="acct__k">Balance</span>
-            <span className="acct__v">
-              {lovelace === null ? "—" : ada(lovelace)}
-              <em> ₳</em>
-            </span>
-            <span className="acct__note">test ADA · no real value</span>
-          </div>
-
-          <div className="acct__actions">
-            <button className="acct__item" role="menuitem" onClick={copy}>
+          <div className="acct__quick">
+            <button className="acct__tile" role="menuitem" onClick={copy}>
               <span className="acct__ico" aria-hidden>
                 <svg viewBox="0 0 16 16" fill="none">
                   <rect x="5" y="5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M3 10.5V4.2C3 3.5 3.5 3 4.2 3h6.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                 </svg>
               </span>
-              Copy address
+              Copy
             </button>
-            <a
-              className="acct__item"
-              role="menuitem"
-              href={`https://preprod.cardanoscan.io/address/${address}`}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="acct__tile" role="menuitem" href={`https://preprod.cardanoscan.io/address/${address}`} target="_blank" rel="noreferrer">
               <span className="acct__ico" aria-hidden>
                 <svg viewBox="0 0 16 16" fill="none">
-                  <circle cx="7.2" cy="7.2" r="4.2" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M10.3 10.3 13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  <path d="M9.5 3H13v3.5M13 3 7.5 8.5M11 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              View on Cardanoscan
-              <span className="acct__ext" aria-hidden>↗</span>
+              Explorer
             </a>
-            <a
-              className="acct__item"
-              role="menuitem"
-              href="https://docs.cardano.org/cardano-testnets/tools/faucet"
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="acct__tile" role="menuitem" href="https://docs.cardano.org/cardano-testnets/tools/faucet" target="_blank" rel="noreferrer">
               <span className="acct__ico" aria-hidden>
                 <svg viewBox="0 0 16 16" fill="none">
                   <path d="M8 2.5c2 2.6 3.4 4.5 3.4 6.2a3.4 3.4 0 1 1-6.8 0C4.6 7 6 5.1 8 2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
                 </svg>
               </span>
-              Get test ADA
-              <span className="acct__ext" aria-hidden>↗</span>
+              Faucet
             </a>
-            <div className="acct__sep" />
-            <button
-              className="acct__item acct__item--danger"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                disconnect();
-              }}
-            >
-              <span className="acct__ico" aria-hidden>
-                <svg viewBox="0 0 16 16" fill="none">
-                  <path d="M6.5 3H4.2C3.5 3 3 3.5 3 4.2v7.6c0 .7.5 1.2 1.2 1.2h2.3M10 5l3 3-3 3M13 8H6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              Disconnect
-            </button>
           </div>
+
+          <MyVaultRow address={address} onGo={() => setOpen(false)} />
+
+          <button
+            className="acct__disconnect"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              disconnect();
+            }}
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+              <path d="M6.5 3H4.2C3.5 3 3 3.5 3 4.2v7.6c0 .7.5 1.2 1.2 1.2h2.3M10 5l3 3-3 3M13 8H6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Disconnect
+          </button>
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The connected wallet's own vault, one click from the header. */
+function MyVaultRow({ address, onGo }: { address: string; onGo: () => void }) {
+  let vkh: string | null = null;
+  try {
+    vkh = address ? deserializeAddress(address).pubKeyHash : null;
+  } catch {
+    vkh = null;
+  }
+  const { vault, loading } = useMyVault(vkh);
+  const serial = vault ? String(vault.memberNumber).padStart(6, "0") : "";
+  return (
+    <a className="acct__vault" href="/#membership" onClick={onGo} role="menuitem">
+      <span className="acct__ico" aria-hidden>
+        <svg viewBox="0 0 16 16" fill="none">
+          <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.4" stroke="currentColor" strokeWidth="1.4" />
+          <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      </span>
+      <span className="acct__vaulttext">
+        <b>{vault ? `Vault #${serial}` : loading ? "Reading your vault…" : "No vault yet"}</b>
+        <span>
+          {vault
+            ? `${tierOf(vault.paidCycles)} · ${vault.paidCycles} cycles · ${ada(vault.balanceLovelace)} ₳`
+            : "Subscribe to mint your CIP-68 card"}
+        </span>
+      </span>
+      <span className="acct__ext" aria-hidden>
+        →
+      </span>
+    </a>
   );
 }
 
