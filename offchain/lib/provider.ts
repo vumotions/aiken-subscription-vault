@@ -5,18 +5,11 @@
 // public Cardano API that needs no signup or key at all.
 
 import { KoiosProvider, MeshTxBuilder } from "@meshsdk/core";
+import { koiosBase } from "./koios-base";
 
 let cached: KoiosProvider | null = null;
 
-/** Koios base URL: the same-origin proxy in the browser (Koios blocks direct
- *  browser calls via CORS — see app/koios/[...path]/route.ts), direct
- *  elsewhere. A base URL starting with "http" is KoiosProvider's custom-host
- *  form. */
-export function koiosBase(): string {
-  return typeof window === "undefined"
-    ? "https://preprod.koios.rest/api/v1"
-    : `${window.location.origin}/koios`;
-}
+export { koiosBase };
 
 export function getProvider(): KoiosProvider {
   if (!cached) cached = new KoiosProvider(koiosBase());

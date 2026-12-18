@@ -11,7 +11,7 @@ import {
   VAULT_MIN_LOVELACE,
   type Tier,
 } from "@/lib/constants";
-import { POLICY_ID } from "@/lib/blueprint";
+import { POLICY_ID } from "@/lib/script-ids";
 import { LxButton } from "@/shared/ui/lx-button";
 
 export type MembershipData = {

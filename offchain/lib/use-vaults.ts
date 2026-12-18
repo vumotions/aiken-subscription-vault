@@ -5,9 +5,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { UTxO } from "@meshsdk/core";
-import { getProvider } from "./provider";
-import { VAULT_ADDRESS } from "./blueprint";
-import { parseVaultDatum, type VaultDatum } from "./datum";
+import type { VaultDatum } from "./datum";
+import { VAULT_ADDRESS } from "./script-ids";
 import { tierOf, type Tier } from "./constants";
 
 export type Vault = {
@@ -22,6 +21,8 @@ export type Vault = {
 };
 
 async function fetchVaults(): Promise<Vault[]> {
+  // Loaded on demand: both pull in Mesh, which must not block first paint.
+  const [{ getProvider }, { parseVaultDatum }] = await Promise.all([import("./provider"), import("./datum")]);
   const provider = getProvider();
   const utxos = await provider.fetchAddressUTxOs(VAULT_ADDRESS);
   const vaults: Vault[] = [];

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useWallet, useWalletList } from "@meshsdk/react";
+import { useWallet, useWalletList } from "@/lib/wallet";
 import { AnimatePresence, motion } from "motion/react";
 import { friendlyError, toast } from "./toaster";
-import { deserializeAddress } from "@meshsdk/core";
+import { pubKeyHashOf } from "@/lib/address";
 import { useMyVault } from "@/lib/use-vaults";
 import { tierOf } from "@/lib/constants";
 
@@ -97,19 +97,21 @@ function useWalletToasts() {
 
 export function WalletConnect() {
   useWalletToasts();
-  const { connected, connecting } = useWallet();
+  const { connected, connecting, ready } = useWallet();
   // undefined = not read yet (server + first client frame); null = no session.
   const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
 
   useEffect(() => {
-    const s = readSnapshot();
-    setSnap(s);
-    if (!s) return;
-    // Restore never resolved (wallet removed, locked, extension gone): give up
-    // quietly and fall back to the connect button.
-    const t = setTimeout(() => setSnap((cur) => (cur === s ? null : cur)), 8000);
-    return () => clearTimeout(t);
+    setSnap(readSnapshot());
   }, []);
+  // Restore never resolved (wallet removed, locked, extension gone): give up
+  // quietly and fall back to the connect button. The clock starts once Mesh
+  // has loaded, since on a slow link the bundle alone can outlast it.
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setSnap((cur) => (cur ? null : cur)), 8000);
+    return () => clearTimeout(t);
+  }, [ready]);
 
   // Once the session is live the snapshot has done its job; dropping it means
   // a later disconnect goes straight to the connect button, not "restoring".
@@ -304,7 +306,7 @@ function AccountMenu({ restoring, snapshot }: { restoring: boolean; snapshot: Sn
 function MyVaultRow({ address, onGo }: { address: string; onGo: () => void }) {
   let vkh: string | null = null;
   try {
-    vkh = address ? deserializeAddress(address).pubKeyHash : null;
+    vkh = address ? pubKeyHashOf(address) : null;
   } catch {
     vkh = null;
   }

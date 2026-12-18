@@ -1,4 +1,4 @@
-import { koiosBase } from "./provider";
+import { koiosBase } from "./koios-base";
 
 /** Poll Koios until a submitted tx has at least one confirmation. Submission
  *  only means the node accepted it into the mempool; the vault UTxO a UI

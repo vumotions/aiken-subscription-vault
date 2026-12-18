@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useWallet } from "@meshsdk/react";
-import { deserializeAddress } from "@meshsdk/core";
+import { useWallet } from "@/lib/wallet";
+import { pubKeyHashOf } from "@/lib/address";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
 import { searchEntries } from "@/lib/search-entries";
 import { CYCLE_INTERVAL_MS, feeFor, tierOf, canCollect, VAULT_MIN_LOVELACE } from "@/lib/constants";
 import { useVaults, type Vault } from "@/lib/use-vaults";
-import { charge, batchCollect } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
-import { changeAddressOf } from "@/lib/tx";
 import { openWalletPicker } from "@/components/wallet-connect";
 
 const ada = (lovelace: number) =>
@@ -139,7 +137,8 @@ export default function ProviderPage() {
     (async () => {
       if (!connected) return setVkh(null);
       try {
-        const { pubKeyHash } = deserializeAddress(await changeAddressOf(wallet));
+        const { changeAddressOf } = await import("@/lib/tx");
+        const pubKeyHash = pubKeyHashOf(await changeAddressOf(wallet));
         if (live) setVkh(pubKeyHash);
       } catch {
         if (live) setVkh(null);
@@ -173,13 +172,13 @@ export default function ProviderPage() {
     if (!connected) return openWalletPicker();
     if (vkh && v.datum.provider !== vkh)
       return notify("Charge", "only this vault's provider can charge it — connect the provider wallet.");
-    run(async () => charge(wallet, v.utxo), `Charge #${String(v.memberNumber).padStart(4, "0")}`, refetch);
+    run(async () => (await import("@/lib/tx")).charge(wallet, v.utxo), `Charge #${String(v.memberNumber).padStart(4, "0")}`, refetch);
   };
 
   const onBatch = () => {
     if (!connected) return openWalletPicker();
     if (due.length === 0) return notify("Batch Collect", "no funded vault is due yet.");
-    run(async () => batchCollect(wallet, due.map((d) => d.utxo)), `Batch Collect ×${due.length}`, refetch);
+    run(async () => (await import("@/lib/tx")).batchCollect(wallet, due.map((d) => d.utxo)), `Batch Collect ×${due.length}`, refetch);
   };
 
   const firstLoad = loading && vaults.length === 0;

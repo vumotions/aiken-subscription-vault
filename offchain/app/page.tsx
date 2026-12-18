@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useWallet } from "@meshsdk/react";
-import { deserializeAddress } from "@meshsdk/core";
+import { useWallet } from "@/lib/wallet";
+import { pubKeyHashOf } from "@/lib/address";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
 import { MembershipBento, type MembershipData } from "@/components/membership-bento";
@@ -10,14 +10,12 @@ import { VaultSmoke } from "@/components/vault-smoke";
 import { searchEntries } from "@/lib/search-entries";
 import { useMyVault } from "@/lib/use-vaults";
 import { PROVIDER_ADDRESS } from "@/lib/constants";
-import { subscribe, topUp, cancel } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
-import { changeAddressOf } from "@/lib/tx";
 import { openWalletPicker } from "@/components/wallet-connect";
 import { HowItWorks } from "@/components/how-it-works";
 
 export default function PortalPage() {
-  const { wallet, connected } = useWallet();
+  const { wallet, connected, ready } = useWallet();
   const [vkh, setVkh] = useState<string | null>(null);
   const { run, notify, node, busy } = useTxRunner();
 
@@ -42,8 +40,8 @@ export default function PortalPage() {
         return;
       }
       try {
-        const addr = await changeAddressOf(wallet);
-        const { pubKeyHash } = deserializeAddress(addr);
+        const { changeAddressOf } = await import("@/lib/tx");
+        const pubKeyHash = pubKeyHashOf(await changeAddressOf(wallet));
         if (active) setVkh(pubKeyHash);
       } catch {
         if (active) setVkh(null);
@@ -63,11 +61,15 @@ export default function PortalPage() {
   const [restoring, setRestoring] = useState(false);
   useEffect(() => {
     setMounted(true);
-    if (!localStorage.getItem("mesh-wallet-persist")) return;
-    setRestoring(true);
+    if (localStorage.getItem("mesh-wallet-persist")) setRestoring(true);
+  }, []);
+  // The give-up clock starts once Mesh has loaded — on a slow link the bundle
+  // alone can take longer than the timeout.
+  useEffect(() => {
+    if (!ready) return;
     const t = setTimeout(() => setRestoring(false), 8000);
     return () => clearTimeout(t);
-  }, []);
+  }, [ready]);
   useEffect(() => {
     if (connected) setRestoring(false);
   }, [connected]);
@@ -90,7 +92,7 @@ export default function PortalPage() {
         "Subscribe",
         `this wallet already has vault #${String(vault.memberNumber).padStart(6, "0")} — top it up instead.`,
       );
-    if (vkh && vkh === deserializeAddress(PROVIDER_ADDRESS).pubKeyHash)
+    if (vkh && vkh === pubKeyHashOf(PROVIDER_ADDRESS))
       return notify(
         "Subscribe",
         "this is the provider's wallet — subscribe from a member wallet, then collect here on the Provider page.",
@@ -98,6 +100,7 @@ export default function PortalPage() {
     run(async () => {
       let body = Date.now().toString(16);
       if (body.length % 2) body = "0" + body;
+      const { subscribe } = await import("@/lib/tx");
       const hash = await subscribe(wallet, {
         memberNumber: Date.now() % 100_000,
         tokenBodyHex: body,
@@ -111,6 +114,7 @@ export default function PortalPage() {
     if (!connected) return openWalletPicker();
     if (!vault) return notify("Top up", "No vault for this wallet yet — subscribe first.");
     run(async () => {
+      const { topUp } = await import("@/lib/tx");
       const hash = await topUp(wallet, vault.utxo, 5_000_000);
       return hash;
     }, "Top up", refetch);
@@ -120,6 +124,7 @@ export default function PortalPage() {
     if (!connected) return openWalletPicker();
     if (!vault) return notify("Cancel", "No vault for this wallet yet — nothing to cancel.");
     run(async () => {
+      const { cancel } = await import("@/lib/tx");
       const hash = await cancel(wallet, vault.utxo);
       return hash;
     }, "Cancel", refetch);

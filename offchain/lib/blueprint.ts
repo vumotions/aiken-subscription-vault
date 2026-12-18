@@ -14,6 +14,7 @@ import {
 import { serializeRewardAddress } from "@meshsdk/core";
 import blueprint from "../plutus.json";
 import { NETWORK_ID } from "./constants";
+import * as ids from "./script-ids";
 
 // All handlers compile to the same script; take the first validator's code.
 export const COMPILED_CODE = blueprint.validators[0].compiledCode;
@@ -61,3 +62,9 @@ export const REWARD_ADDRESS = serializeRewardAddress(
   true, // isScriptHash
   NETWORK_ID,
 );
+
+// script-ids.ts hard-codes these for the lightweight UI paths; refuse to build
+// transactions against an address the UI would not be reading.
+if (SCRIPT_HASH !== ids.SCRIPT_HASH || VAULT_ADDRESS !== ids.VAULT_ADDRESS) {
+  throw new Error("lib/script-ids.ts is out of date with plutus.json — update it to the derived values");
+}
