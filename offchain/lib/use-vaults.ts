@@ -53,7 +53,7 @@ async function fetchVaults(): Promise<Vault[]> {
 /** All vaults currently locked at the script address. */
 export function useVaults() {
   const [vaults, setVaults] = useState<Vault[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const refetch = useCallback(async () => {

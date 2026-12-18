@@ -125,7 +125,7 @@ export function Toaster() {
  *  that case is matched on its message before the generic code copy. */
 export function friendlyError(e: unknown, walletName?: string): string {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
-  if (typeof console !== "undefined") console.error("[vault]", raw);
+  if (typeof console !== "undefined") console.warn("[vault] wallet/tx error:", raw);
   const m = raw.toLowerCase();
   const w = walletName ?? "Your wallet";
   const code = m.match(/"code"\s*:\s*(-?\d+)/)?.[1];
