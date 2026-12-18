@@ -28,7 +28,7 @@ export function useTxRunner() {
       });
       if (ok) onConfirmed?.();
     } catch (e) {
-      toast({ id, tone: "error", text: `${label} failed — ${friendlyError(e)}` });
+      toast({ id, tone: "error", text: `${label} failed · ${friendlyError(e)}` });
     } finally {
       setPending(false);
     }
