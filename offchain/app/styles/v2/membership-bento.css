@@ -429,7 +429,7 @@
    orbiting it — the modal's one visual moment. */
 .wm__stage {
   position: relative;
-  height: 11.5rem;
+  height: 13rem;
   overflow: hidden;
   border-bottom: 1px solid #ffffff14;
   background:
@@ -454,9 +454,9 @@
   border: 1px solid #ffffff17;
   transform: translate(-50%, -50%);
 }
-.wm__ring--1 { width: 5rem; height: 5rem; }
-.wm__ring--2 { width: 10.4rem; height: 6.6rem; border-color: #ffffff12; }
-.wm__ring--3 { width: 21.2rem; height: 7.8rem; border-color: #ffffff0c; border-style: dashed; }
+.wm__ring--1 { width: 4.6rem; height: 4.6rem; }
+.wm__ring--2 { width: 7.2rem; height: 7.2rem; border-color: #ffffff12; }
+.wm__ring--3 { width: 12.4rem; height: 12.4rem; border-color: #ffffff0c; border-style: dashed; }
 .wm__core {
   position: absolute;
   left: 50%;

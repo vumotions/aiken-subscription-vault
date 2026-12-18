@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useWallet } from "@meshsdk/react";
+import { deserializeAddress } from "@meshsdk/core";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
 import { searchEntries } from "@/lib/search-entries";
@@ -25,27 +27,42 @@ export default function ProviderPage() {
   const { run, notify, node, pending } = useTxRunner();
   const now = Date.now();
 
+  // The connected wallet's key hash — only a vault's own provider may charge it.
+  const [vkh, setVkh] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (!connected) return setVkh(null);
+      try {
+        const { pubKeyHash } = deserializeAddress(await wallet.getChangeAddress());
+        if (live) setVkh(pubKeyHash);
+      } catch {
+        if (live) setVkh(null);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [connected, wallet]);
+
   const due = vaults.filter(
-    (v) => v.nextChargeMs <= now && v.balanceLovelace >= feeFor(v.paidCycles + 1),
+    (v) =>
+      v.nextChargeMs <= now &&
+      v.balanceLovelace >= feeFor(v.paidCycles + 1) &&
+      (!vkh || v.datum.provider === vkh),
   );
 
   const onCharge = (v: Vault) => {
     if (!connected) return openWalletPicker();
-    run(async () => {
-      const hash = await charge(wallet, v.utxo);
-      refetch();
-      return hash;
-    }, "Charge");
+    if (vkh && v.datum.provider !== vkh)
+      return notify("Charge", "only this vault's provider can charge it — connect the provider wallet.");
+    run(async () => charge(wallet, v.utxo), "Charge", refetch);
   };
 
   const onBatch = () => {
     if (!connected) return openWalletPicker();
     if (due.length === 0) return notify("Batch Collect", "No funded vault is due yet.");
-    run(async () => {
-      const hash = await batchCollect(wallet, due.map((d) => d.utxo));
-      refetch();
-      return hash;
-    }, "Batch Collect");
+    run(async () => batchCollect(wallet, due.map((d) => d.utxo)), "Batch Collect", refetch);
   };
 
   return (

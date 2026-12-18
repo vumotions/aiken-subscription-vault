@@ -66,6 +66,11 @@ export default function PortalPage() {
 
   const onSubscribe = () => {
     if (!connected) return openWalletPicker();
+    if (vault)
+      return notify(
+        "Subscribe",
+        `this wallet already has vault #${String(vault.memberNumber).padStart(6, "0")} — top it up instead.`,
+      );
     run(async () => {
       const addr = await wallet.getChangeAddress();
       let body = Date.now().toString(16);
@@ -75,9 +80,8 @@ export default function PortalPage() {
         tokenBodyHex: body,
         providerAddress: addr,
       });
-      refetch();
       return hash;
-    }, "Subscribe");
+    }, "Subscribe", refetch);
   };
 
   const onTopUp = () => {
@@ -85,9 +89,8 @@ export default function PortalPage() {
     if (!vault) return notify("Top up", "No vault for this wallet yet — subscribe first.");
     run(async () => {
       const hash = await topUp(wallet, vault.utxo, 5_000_000);
-      refetch();
       return hash;
-    }, "Top up");
+    }, "Top up", refetch);
   };
 
   const onCancel = () => {
@@ -95,9 +98,8 @@ export default function PortalPage() {
     if (!vault) return notify("Cancel", "No vault for this wallet yet — nothing to cancel.");
     run(async () => {
       const hash = await cancel(wallet, vault.utxo);
-      refetch();
       return hash;
-    }, "Cancel");
+    }, "Cancel", refetch);
   };
 
   return (

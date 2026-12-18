@@ -96,20 +96,33 @@ export function Toaster() {
   );
 }
 
-/** Turn wallet / ledger errors into one plain sentence. CIP-30 APIError
- *  codes are distinct: only -3 is the user refusing; -2 is the wallet's own
- *  internal failure (commonly: no wallet created yet, or it is locked). */
-export function friendlyError(e: unknown): string {
+/** Turn wallet / ledger errors into one plain, actionable sentence.
+ *
+ *  CIP-30 APIError codes: -1 invalid request, -2 internal error, -3 refused,
+ *  -4 account changed. A wallet with no account yet (e.g. Lace still on its
+ *  welcome screen) refuses with -3 *without ever showing a prompt*, so "you
+ *  declined" would blame the user for something they never saw — the -3 copy
+ *  covers both cases and says what to do. The wallet's own `info` text, when
+ *  present, is appended so nothing is hidden. */
+export function friendlyError(e: unknown, walletName?: string): string {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
   if (typeof console !== "undefined") console.error("[vault]", raw);
   const m = raw.toLowerCase();
+  const w = walletName ?? "your wallet";
   const code = m.match(/"code"\s*:\s*(-?\d+)/)?.[1];
-  if (code === "-3" || /declin|user reject|refus|user denied|canceled by user/.test(m)) return "You declined the request in your wallet.";
-  if (code === "-2") return "The wallet couldn't answer — open it, make sure a wallet is created and unlocked, then retry.";
-  if (code === "-4") return "The wallet account changed — reconnect.";
-  if (code === "-1") return "The wallet rejected the request as invalid.";
-  if (/insufficient|not enough|balance/.test(m)) return "Not enough test ADA in this wallet.";
-  if (/mainnet|networkid|wrong network/.test(m)) return "Your wallet is on the wrong network — switch it to Preprod.";
-  if (/deadline not reached|outsidevalidity/.test(m)) return "Too early — this vault isn't due yet.";
+  const info = raw.match(/"info"\s*:\s*"([^"]{1,120})"/)?.[1];
+  const tail = info ? ` (${w}: “${info}”)` : "";
+
+  if (code === "-3")
+    return `${w} refused the connection. If no prompt appeared, open ${w} and create or restore a wallet first, then try again.${tail}`;
+  if (code === "-2") return `${w} hit an internal error. Unlock it, check a wallet is set up, then try again.${tail}`;
+  if (code === "-4") return `The account in ${w} changed. Reconnect to continue.`;
+  if (code === "-1") return `${w} rejected the request as invalid.${tail}`;
+  if (/user declined|user reject|denied|canceled by user|cancelled by user/.test(m))
+    return "You cancelled the signature in your wallet — nothing was sent.";
+  if (/insufficient|not enough|utxo balance/.test(m)) return "Not enough test ADA in this wallet — top it up from the Preprod faucet.";
+  if (/mainnet|networkid|wrong network/.test(m)) return `${w} is on the wrong network. Switch it to Preprod.`;
+  if (/deadline not reached|outsidevalidity/.test(m)) return "Too early — this vault isn't due for a charge yet.";
+  if (/failed to fetch|network error|timeout/.test(m)) return "Couldn't reach the Cardano network. Check your connection and try again.";
   return raw.length > 140 ? `${raw.slice(0, 140)}…` : raw;
 }

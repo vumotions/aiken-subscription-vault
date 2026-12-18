@@ -18,6 +18,10 @@ const KNOWN_WALLETS = [
   { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/", icon: "/wallets/yoroi.png" },
 ] as const;
 
+/** The wallet the user last clicked. Mesh only sets the connected name on
+ *  success, so a failure toast would otherwise not know which wallet refused. */
+let lastTriedWallet: string | undefined;
+
 /** Event an in-page CTA dispatches to raise the centered wallet modal. */
 export const OPEN_WALLET_EVENT = "vault:open-wallet";
 
@@ -49,7 +53,8 @@ function useWalletToasts() {
       })();
     }
     if (was.connecting && !connecting && !connected && error) {
-      toast({ tone: "error", text: `Couldn't connect — ${friendlyError(error)}` });
+      const tried = KNOWN_WALLETS.find((k) => k.key === lastTriedWallet)?.label;
+      toast({ tone: "error", text: friendlyError(error, tried) });
     }
     if (was.connected && !connected && !connecting) toast({ tone: "info", text: "Wallet disconnected" });
     setWas({ connected, connecting });
@@ -228,7 +233,8 @@ function WalletList({ onPicked }: { onPicked: () => void }) {
             onMouseEnter={() => setHovered(i)}
             onFocus={() => setHovered(i)}
             onClick={() => {
-              connect(r.found!.name);
+              lastTriedWallet = r.found!.name;
+              connect(r.found!.name, true);
               onPicked();
             }}
             style={{ ...common, background: "transparent", border: 0, color: "var(--lx-ink)", cursor: "pointer" }}
@@ -261,11 +267,11 @@ function WalletList({ onPicked }: { onPicked: () => void }) {
 }
 
 /** Orbit slots as [angle in degrees, ring] around the vault core. Rings are
- *  ellipses (rx, ry in rem) so the wallets spread across the wide stage. */
-const ORBIT_RINGS = { inner: [5.2, 3.3], outer: [10.6, 3.9] } as const;
+ *  true circles (radius in rem); wallets sit exactly on them. */
+const ORBIT_RINGS = { inner: 3.6, outer: 6.2 } as const;
 const ORBIT_SLOTS: Array<[number, keyof typeof ORBIT_RINGS]> = [
-  [-125, "inner"],
-  [-55, "inner"],
+  [-150, "inner"],
+  [-30, "inner"],
   [90, "inner"],
   [200, "outer"],
   [160, "outer"],
@@ -338,7 +344,7 @@ export function WalletModal() {
               // rest on the outer ring, kept to the sides so none is clipped
               // by the stage's top or bottom edge.
               const [deg, ring] = ORBIT_SLOTS[i % ORBIT_SLOTS.length];
-              const [rx, ry] = ORBIT_RINGS[ring];
+              const r = ORBIT_RINGS[ring];
               const rad = (deg * Math.PI) / 180;
               return (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -348,7 +354,7 @@ export function WalletModal() {
                   data-ready={t.found ? "" : undefined}
                   src={t.art}
                   alt=""
-                  style={{ left: `${Math.cos(rad) * rx}rem`, top: `${Math.sin(rad) * ry}rem`, animationDelay: `${-i * 0.8}s` }}
+                  style={{ left: `${Math.cos(rad) * r}rem`, top: `${Math.sin(rad) * r}rem`, animationDelay: `${-i * 0.8}s` }}
                 />
               );
             })}
@@ -366,7 +372,10 @@ export function WalletModal() {
             {tiles.map((t) =>
               t.found ? (
                 <li key={t.key}>
-                  <button className="wm__tile" data-ready="" onClick={() => connect(t.found!.name)} disabled={connecting}>
+                  <button className="wm__tile" data-ready="" onClick={() => {
+                      lastTriedWallet = t.found!.name;
+                      connect(t.found!.name, true);
+                    }} disabled={connecting}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={t.art} alt="" />
                     <span className="wm__tile-name">{t.label}</span>
