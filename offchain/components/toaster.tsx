@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 /** App-wide toasts on getlayers' own toast pattern (values read off their
  *  stylesheet): a glass pill centred under the header, a tone-tinted icon
@@ -28,70 +29,89 @@ export function toast(input: ToastInput): string {
   return id;
 }
 
-const Icon = ({ tone }: { tone: ToastTone }) => {
-  if (tone === "pending")
-    return (
-      <svg viewBox="0 0 16 16" fill="none" className="toast-spin" aria-hidden>
-        <path d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    );
-  if (tone === "success")
-    return (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-        <path d="M3.5 8.4 6.6 11.4 12.5 4.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  if (tone === "error")
-    return (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-        <path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    );
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+/* Icons — getlayers' exact paths: check, exclamation (not a cross), "i". */
+const Icon = ({ tone }: { tone: ToastTone }) => (
+  <span className="toast-icon" aria-hidden>
+    <svg viewBox="0 0 16 16" fill="none" className={tone === "pending" ? "toast-spin" : undefined}>
+      {tone === "pending" && <path d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
+      {tone === "success" && (
+        <path d="M4.5 8.3l2.3 2.2 4.7-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+      {tone === "error" && (
+        <>
+          <path d="M8 4.6v4.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="8" cy="11.2" r="0.95" fill="currentColor" />
+        </>
+      )}
+      {tone === "info" && (
+        <>
+          <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
+          <path d="M8 7.4v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
     </svg>
-  );
-};
+  </span>
+);
 
+/** getlayers' Toaster, ported: one toast at a time (a new one replaces the
+ *  last), 5s auto-hide or 7s with an action, paused while hovered, and the
+ *  same spring — in from 14px above at 0.96 scale, out 10px up at 0.98
+ *  (react-spring tension 320 / friction 28 ≈ motion stiffness 320 /
+ *  damping 28). Pending toasts wait for their update instead of timing out.
+ *  Clicking the toast or pressing Esc dismisses it. */
 export function Toaster() {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [current, setCurrent] = useState<Toast | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
-    const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const onToast = (e: Event) => {
-      const t = (e as CustomEvent<Toast>).detail;
-      setToasts((list) => [...list.filter((x) => x.id !== t.id), t].slice(-3));
-      clearTimeout(timers.get(t.id));
-      if (t.tone !== "pending") {
-        const ms = t.duration ?? (t.tone === "error" ? 7000 : 5000);
-        timers.set(t.id, setTimeout(() => setToasts((list) => list.filter((x) => x.id !== t.id)), ms));
-      }
-    };
+    const onToast = (e: Event) => setCurrent((e as CustomEvent<Toast>).detail);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setCurrent(null);
     window.addEventListener(EVENT, onToast);
+    window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener(EVENT, onToast);
-      timers.forEach(clearTimeout);
+      window.removeEventListener("keydown", onKey);
     };
   }, []);
 
-  if (toasts.length === 0) return null;
+  useEffect(() => {
+    if (!current || hovered || current.tone === "pending") return;
+    const ms = current.duration ?? (current.action ? 7000 : 5000);
+    const t = setTimeout(() => setCurrent(null), ms);
+    return () => clearTimeout(t);
+  }, [current, hovered]);
 
   return (
     <div className="toaster" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast toast--${t.tone === "pending" ? "info" : t.tone}`} role="status">
-          <span className="toast-icon">
-            <Icon tone={t.tone} />
-          </span>
-          <span className="toast-text">{t.text}</span>
-          {t.action ? (
-            <a className="toast-action" href={t.action.href} target="_blank" rel="noreferrer">
-              {t.action.label}
-            </a>
-          ) : null}
-        </div>
-      ))}
+      <AnimatePresence>
+        {current ? (
+          <motion.div
+            key={current.id}
+            className={`toast toast--${current.tone === "pending" ? "info" : current.tone}`}
+            role={current.tone === "error" ? "alert" : "status"}
+            initial={reduced ? false : { opacity: 0, y: -14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 320, damping: 28 }}
+            onPointerEnter={() => setHovered(true)}
+            onPointerLeave={() => setHovered(false)}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest(".toast-action")) return;
+              setCurrent(null);
+            }}
+            title="Click to dismiss"
+          >
+            <Icon tone={current.tone} />
+            <span className="toast-text">{current.text}</span>
+            {current.action ? (
+              <a className="toast-action" href={current.action.href} target="_blank" rel="noreferrer" onClick={() => setCurrent(null)}>
+                {current.action.label}
+              </a>
+            ) : null}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
