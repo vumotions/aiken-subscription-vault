@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWallet, useWalletList } from "@meshsdk/react";
+import { AnimatePresence, motion } from "motion/react";
 import { friendlyError, toast } from "./toaster";
 import { deserializeAddress } from "@meshsdk/core";
 import { useMyVault } from "@/lib/use-vaults";
@@ -35,6 +36,27 @@ let modalOpen = false;
 const short = (addr: string) => (addr.length > 20 ? `${addr.slice(0, 12)}…${addr.slice(-6)}` : addr);
 const ada = (lovelace: number) => (lovelace / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
+/* ── Last-session snapshot ─────────────────────────────────────────────────
+   Mesh restores the wallet a beat after load. Painting the chip from the last
+   known snapshot meanwhile keeps the header still instead of flashing
+   "Connect wallet" → "Approve…" → "…" → the real chip. */
+
+type Snapshot = { name: string; address: string; lovelace: number | null };
+const SNAP_KEY = "vault:account-snapshot";
+const MESH_PERSIST_KEY = "mesh-wallet-persist";
+
+function readSnapshot(): Snapshot | null {
+  try {
+    if (!localStorage.getItem(MESH_PERSIST_KEY)) return null;
+    const v = JSON.parse(localStorage.getItem(SNAP_KEY) ?? "null");
+    return v && typeof v.address === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+const writeSnapshot = (v: Snapshot) => localStorage.setItem(SNAP_KEY, JSON.stringify(v));
+const clearSnapshot = () => localStorage.removeItem(SNAP_KEY);
+
 /* ── Connection lifecycle toasts ─────────────────────────────────────────── */
 
 function useWalletToasts() {
@@ -61,8 +83,12 @@ function useWalletToasts() {
     // A silent auto-reconnect (page reload) that fails has no modal to show it.
     if (was.current.connecting && !connecting && !connected && error && !modalOpen) {
       toast({ tone: "error", text: friendlyError(error, label) });
+      clearSnapshot();
     }
-    if (was.current.connected && !connected && !connecting) toast({ tone: "info", text: "Wallet disconnected" });
+    if (was.current.connected && !connected && !connecting) {
+      clearSnapshot();
+      toast({ tone: "info", text: "Wallet disconnected" });
+    }
     was.current = { connected, connecting };
   }, [connected, connecting, error, name, wallet, disconnect]);
 }
@@ -72,33 +98,74 @@ function useWalletToasts() {
 export function WalletConnect() {
   useWalletToasts();
   const { connected, connecting } = useWallet();
+  // undefined = not read yet (server + first client frame); null = no session.
+  const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
 
-  if (connected) return <AccountMenu />;
+  useEffect(() => {
+    const s = readSnapshot();
+    setSnap(s);
+    if (!s) return;
+    // Restore never resolved (wallet removed, locked, extension gone): give up
+    // quietly and fall back to the connect button.
+    const t = setTimeout(() => setSnap((cur) => (cur === s ? null : cur)), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
+  const view = connected || snap ? "account" : snap === undefined ? "idle" : "connect";
+
   return (
-    <button className="lx-btn lx-btn--glass" data-pending={connecting ? "true" : "false"} onClick={openWalletPicker}>
-      <span className="lx-btn__label">{connecting ? "Approve in wallet…" : "Connect wallet"}</span>
-    </button>
+    <div className="acct-slot">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {view === "account" ? (
+          <motion.div key="account" {...SWAP}>
+            <AccountMenu restoring={!connected} snapshot={snap ?? null} />
+          </motion.div>
+        ) : view === "connect" ? (
+          <motion.div key="connect" {...SWAP}>
+            <button
+              className="lx-btn lx-btn--glass"
+              data-pending={connecting ? "true" : "false"}
+              onClick={openWalletPicker}
+            >
+              <span className="lx-btn__label">{connecting ? "Approve in wallet…" : "Connect wallet"}</span>
+            </button>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
   );
 }
 
+/** Header-slot swap: a short blur-fade, getlayers' easing, no layout jump. */
+const SWAP = {
+  initial: { opacity: 0, filter: "blur(6px)", scale: 0.97 },
+  animate: { opacity: 1, filter: "blur(0px)", scale: 1 },
+  exit: { opacity: 0, filter: "blur(6px)", scale: 0.97 },
+  transition: { duration: 0.28, ease: [0.22, 0.6, 0.32, 1] as const },
+};
+
 /** Connected account: wallet mark, short address and balance; opens a menu
  *  with the full address (copy), explorer link, network and disconnect. */
-function AccountMenu() {
-  const { wallet, name, disconnect } = useWallet();
+function AccountMenu({ restoring, snapshot }: { restoring: boolean; snapshot: Snapshot | null }) {
+  const { wallet, name: liveName, disconnect } = useWallet();
+  const name = liveName || snapshot?.name;
   const [open, setOpen] = useState(false);
-  const [address, setAddress] = useState<string>("");
-  const [lovelace, setLovelace] = useState<number | null>(null);
+  const [address, setAddress] = useState<string>(snapshot?.address ?? "");
+  const [lovelace, setLovelace] = useState<number | null>(snapshot?.lovelace ?? null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
+    if (restoring) return;
     try {
       const [addr, balance] = await Promise.all([wallet.getChangeAddressBech32(), wallet.getBalanceMesh()]);
+      const ll = Number(balance.find((a) => a.unit === "lovelace")?.quantity ?? 0);
       setAddress(addr);
-      setLovelace(Number(balance.find((a) => a.unit === "lovelace")?.quantity ?? 0));
+      setLovelace(ll);
+      if (liveName) writeSnapshot({ name: liveName, address: addr, lovelace: ll });
     } catch {
       /* wallet locked mid-session — the chip keeps its last values */
     }
-  }, [wallet]);
+  }, [wallet, restoring, liveName]);
 
   useEffect(() => {
     load();
@@ -126,7 +193,14 @@ function AccountMenu() {
 
   return (
     <div ref={rootRef} className="acct">
-      <button className="acct__chip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        className="acct__chip"
+        data-restoring={restoring ? "" : undefined}
+        aria-busy={restoring}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => !restoring && setOpen((o) => !o)}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={iconOf(name)} alt="" />
         <span className="acct__addr">{address ? short(address) : "…"}</span>

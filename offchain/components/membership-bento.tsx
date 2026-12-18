@@ -144,7 +144,7 @@ export function MembershipBento({
   data,
   live,
   connected,
-  pending,
+  busy,
   onSubscribe,
   onTopUp,
   onCancel,
@@ -152,7 +152,8 @@ export function MembershipBento({
   data: MembershipData;
   live: boolean;
   connected: boolean;
-  pending: boolean;
+  /** Label of the action awaiting a signature ("Subscribe" | "Top up" | "Cancel"). */
+  busy: string | null;
   onSubscribe: () => void;
   onTopUp: () => void;
   onCancel: () => void;
@@ -286,13 +287,13 @@ export function MembershipBento({
           text="Subscribe mints your card and pays cycle one. Top up whenever the balance runs low. Cancel to burn and refund the rest."
         >
           <div className="mb-actions">
-            <LxButton variant="glass" size="sm" onClick={onSubscribe} pending={pending}>
+            <LxButton variant="glass" size="sm" onClick={onSubscribe} pending={busy === "Subscribe"}>
               {connected ? "Subscribe — 10 ₳" : "Connect wallet to subscribe"}
             </LxButton>
-            <LxButton variant="secondary" size="sm" onClick={onTopUp} pending={pending}>
+            <LxButton variant="secondary" size="sm" onClick={onTopUp} pending={busy === "Top up"}>
               Top up 5 ₳
             </LxButton>
-            <LxButton variant="ghost" size="sm" onClick={onCancel} pending={pending}>
+            <LxButton variant="ghost" size="sm" onClick={onCancel} pending={busy === "Cancel"}>
               Cancel &amp; refund
             </LxButton>
             <span className="mb-actions__note">signed in your wallet · settles on Preprod</span>

@@ -960,6 +960,25 @@
 
 /* Connected account — chip in the header + getlayers glass menu. */
 .acct { position: relative; }
+/* Fixed-height slot so the header never reflows while the control swaps. */
+.acct-slot { display: flex; justify-content: flex-end; align-items: center; min-height: 2.75rem; }
+.acct__addr, .acct__bal { transition: opacity 0.3s ease; }
+/* Restoring: painted from the last session, waiting for the wallet. A slow
+   silver sheen crosses the chip; values sit dimmed until confirmed. */
+.acct__chip[data-restoring] { position: relative; overflow: hidden; cursor: default; }
+.acct__chip[data-restoring] .acct__addr,
+.acct__chip[data-restoring] .acct__bal { opacity: 0.55; }
+.acct__chip[data-restoring]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff14 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: acct-sheen 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+@keyframes acct-sheen { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .acct__chip[data-restoring]::after { animation: none; } }
 .acct__chip {
   display: inline-flex;
   align-items: center;

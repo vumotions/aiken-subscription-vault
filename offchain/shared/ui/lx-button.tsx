@@ -90,8 +90,12 @@ export function LxButton({
 
   const content = (
     <>
-      {pending ? <span className="lx-spinner" aria-hidden /> : null}
-      <span className="lx-btn__label">{children}</span>
+      {/* The spinner hangs off the label's left edge (absolutely placed), so
+          the label never moves and a row of buttons stays aligned. */}
+      <span className="lx-btn__label">
+        {pending ? <span className="lx-spinner lx-spinner--lead" aria-hidden /> : null}
+        {children}
+      </span>
       {variant === "primary" ? <span className="lx-sheen" aria-hidden /> : null}
     </>
   )

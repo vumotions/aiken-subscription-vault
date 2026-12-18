@@ -18,7 +18,7 @@ import { HowItWorks } from "@/components/how-it-works";
 export default function PortalPage() {
   const { wallet, connected } = useWallet();
   const [vkh, setVkh] = useState<string | null>(null);
-  const { run, notify, node, pending } = useTxRunner();
+  const { run, notify, node, busy } = useTxRunner();
 
   // Shown until a wallet is connected and a live vault is read. Computed once
   // per mount (not at module load) so it's never stuck mid-cycle from a tab
@@ -126,7 +126,7 @@ export default function PortalPage() {
                 NFT you can cancel any time.
               </p>
               <div className="vault-hero__actions">
-                <LxButton variant="glass" onClick={onSubscribe} pending={pending}>
+                <LxButton variant="glass" onClick={onSubscribe} pending={busy === "Subscribe"}>
                   {connected ? "Subscribe — 10 ₳" : "Connect wallet to subscribe"}
                 </LxButton>
                 <LxButton variant="ghost" href="#how-it-works">See how it works</LxButton>
@@ -141,7 +141,7 @@ export default function PortalPage() {
             data={cardData}
             live={Boolean(vault)}
             connected={connected}
-            pending={pending}
+            busy={busy}
             onSubscribe={onSubscribe}
             onTopUp={onTopUp}
             onCancel={onCancel}

@@ -504,6 +504,12 @@
 
 /* Two thirds of the label's size, so it reads as an annotation on the control
    rather than as a second element competing with the text. */
+.lx-spinner--lead {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 0.55em);
+  margin-top: -0.39em;
+}
 .lx-spinner {
   width: 0.78em;
   height: 0.78em;
