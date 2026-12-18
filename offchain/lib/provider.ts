@@ -25,3 +25,17 @@ export function newTxBuilder(): MeshTxBuilder {
   builder.setNetwork("preprod");
   return builder;
 }
+
+/**
+ * A builder with no evaluator, for txs whose redeemers all carry explicit
+ * exUnits. Koios's evaluator returns no units for the withdraw-zero redeemer
+ * (confirmed live), and MeshTxBuilder evaluates whenever an evaluator is set,
+ * so Batch Collect must be built without one. The node still re-runs every
+ * script at submission, so this changes nothing about on-chain safety.
+ */
+export function newTxBuilderNoEval(): MeshTxBuilder {
+  const provider = getProvider();
+  const builder = new MeshTxBuilder({ fetcher: provider, submitter: provider, verbose: false });
+  builder.setNetwork("preprod");
+  return builder;
+}

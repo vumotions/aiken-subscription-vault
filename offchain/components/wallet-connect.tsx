@@ -17,6 +17,14 @@ const KNOWN_WALLETS = [
   { key: "yoroi", label: "Yoroi", install: "https://yoroi-wallet.com/", icon: "/wallets/yoroi.png" },
 ] as const;
 
+/** Event any CTA can dispatch to raise the wallet picker in the header. */
+export const OPEN_WALLET_EVENT = "vault:open-wallet";
+
+export function openWalletPicker() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.dispatchEvent(new Event(OPEN_WALLET_EVENT));
+}
+
 export function WalletConnect() {
   const installed = useWalletList();
   const { connected, name, connecting, connect, disconnect } = useWallet();
@@ -24,6 +32,12 @@ export function WalletConnect() {
   const [hovered, setHovered] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_WALLET_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_WALLET_EVENT, onOpen);
+  }, []);
 
   // Close on outside pointer or Escape — standard popover UX.
   useEffect(() => {

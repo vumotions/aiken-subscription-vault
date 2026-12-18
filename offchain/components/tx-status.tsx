@@ -22,8 +22,13 @@ export function useTxRunner() {
     }
   }, []);
 
+  const notify = useCallback(
+    (label: string, message: string) => setState({ kind: "error", label, message }),
+    [],
+  );
+
   const node = <TxToast state={state} onDismiss={() => setState({ kind: "idle" })} />;
-  return { run, node, pending: state.kind === "pending" };
+  return { run, notify, node, pending: state.kind === "pending" };
 }
 
 function TxToast({ state, onDismiss }: { state: TxState; onDismiss: () => void }) {

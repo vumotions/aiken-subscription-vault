@@ -3,7 +3,8 @@
    their live stylesheet with CDP, not eyeballed: card = copy column + an
    inset media well, two cards per row, rows of equal height. */
 
-.mb {
+.mb,
+.hiw {
   --mb-card-bg: #ffffff07;
   --mb-aurora: radial-gradient(120% 90% at 0% 0%, #feeae10b, transparent 55%),
     radial-gradient(120% 90% at 100% 100%, #c0cef20a, transparent 60%);
@@ -39,7 +40,9 @@
   font-weight: 300;
   letter-spacing: -0.03em;
   line-height: 1.06;
-  background: linear-gradient(180deg, #ffffff 0%, #ffffff 40%, #ffffffa6 100%);
+  background: linear-gradient(122deg, #f5f5f5 0%, #f5f5f5 18%, #a6a6a6 100%);
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -280,4 +283,96 @@
   .mb-card { grid-template-columns: minmax(0, 1fr); }
   .mb-head { flex-direction: column; align-items: flex-start; }
   .mb-head__note { text-align: left; }
+}
+
+/* How it works — port of getlayers' affiliate "Three steps to your first
+   payout" (`.psh` head + `.aff-steps-grid`): a gradient rail across the top,
+   a glowing node per step in that step's accent, compact glyph cards. */
+.hiw-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 2.5rem 0 0;
+  padding: 1.6rem 0 0;
+  list-style: none;
+}
+.hiw-grid::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  left: 1.45rem;
+  right: 1.45rem;
+  height: 1px;
+  background: linear-gradient(90deg, #ffffff33, var(--mb-border) 70%, transparent);
+}
+.hiw-step { position: relative; min-width: 0; --accent: var(--mb-peach); }
+.hiw-step:nth-child(2) { --accent: var(--mb-periwinkle); }
+.hiw-step:nth-child(3) { --accent: var(--mb-lilac); }
+.hiw-node {
+  position: absolute;
+  top: -1.6rem;
+  left: 1.15rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px #060606, 0 0 14px 0 color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.hiw-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 1.1rem 1.15rem 1.3rem;
+  border: 1px solid var(--mb-border);
+  border-radius: calc(var(--mb-r-card) + 0.25rem);
+  background: var(--mb-aurora), var(--mb-card-bg);
+  box-shadow: var(--mb-rim);
+  transition: border-color 0.24s ease, background-color 0.24s ease;
+}
+.hiw-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--mb-sheen);
+  pointer-events: none;
+}
+.hiw-card:hover { border-color: #ffffff24; background: var(--mb-aurora-strong), #ffffff0a; }
+.hiw-card__head { display: flex; align-items: center; gap: 0.7rem; min-height: 2.5rem; }
+.hiw-card .mb-card__title { margin-top: 0.3rem; font-size: 1.06rem; }
+.hiw-card__meta {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-family: var(--lx-font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.01em;
+  color: var(--mb-ink-3);
+}
+
+/* Eyebrow pills (section + "Step N"), getlayers' `.eyebrow` / `.eyebrow-sm` */
+.mb-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.85rem;
+  border: 1px solid var(--mb-border);
+  border-radius: 999px;
+  background: var(--mb-sheen), var(--mb-aurora), var(--mb-card-bg);
+  box-shadow: var(--mb-rim);
+  font-family: var(--lx-font-display);
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  color: var(--mb-ink-2);
+  white-space: nowrap;
+}
+.mb-eyebrow--sm { gap: 0.4rem; padding: 0.26rem 0.6rem; font-size: 0.72rem; }
+
+@media (max-width: 48rem) {
+  .hiw-grid { grid-template-columns: minmax(0, 1fr); }
+  .hiw-grid::before, .hiw-node { display: none; }
 }

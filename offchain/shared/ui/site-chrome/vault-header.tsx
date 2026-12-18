@@ -22,9 +22,9 @@ const protocolCategories: MegaCategory[] = [
     href: "/",
     glyph: "◍",
     cards: [
-      { title: "Subscribe once", href: "/", badge: "10 ₳", tone: [PEACH, PERI] },
-      { title: "Top up anytime", href: "/", tone: [PERI, SILVER] },
-      { title: "Cancel & refund", href: "/", tone: [SILVER, PEACH] },
+      { title: "Subscribe once", href: "/#membership", badge: "10 ₳", tone: [PEACH, PERI] },
+      { title: "Top up anytime", href: "/#membership", tone: [PERI, SILVER] },
+      { title: "Cancel & refund", href: "/#membership", tone: [SILVER, PEACH] },
     ],
   },
   {
@@ -42,9 +42,9 @@ const protocolCategories: MegaCategory[] = [
     href: "/",
     glyph: "✶",
     cards: [
-      { title: "Tier discounts", href: "/", tone: ["#ff9a5c", PEACH] },
-      { title: "CIP-68 member NFT", href: "/", badge: "Dynamic", tone: [PERI, "#9ad7ff"] },
-      { title: "Aiken · Plutus V3", href: "/", tone: [SILVER, PERI] },
+      { title: "Tier discounts", href: "/#how-it-works", tone: ["#ff9a5c", PEACH] },
+      { title: "CIP-68 member NFT", href: "/#membership", badge: "Dynamic", tone: [PERI, "#9ad7ff"] },
+      { title: "Aiken · Plutus V3", href: "/#how-it-works", tone: [SILVER, PERI] },
     ],
   },
 ];
@@ -52,7 +52,7 @@ const protocolCategories: MegaCategory[] = [
 const nav: NavEntry[] = [
   { label: "Portal", href: "/" },
   { label: "Provider", href: "/provider" },
-  { label: "How it works", href: "/", mega: protocolCategories },
+  { label: "How it works", href: "/#how-it-works", mega: protocolCategories },
 ];
 
 /** Vault chrome — the getlayers floating header, adapted: three glass pills,

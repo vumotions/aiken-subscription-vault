@@ -8,14 +8,14 @@ const columns = [
     links: [
       { label: "Portal", href: "/" },
       { label: "Provider", href: "/provider" },
-      { label: "How it works", href: "/" },
+      { label: "How it works", href: "/#how-it-works" },
     ],
   },
   {
     label: "Protocol",
     links: [
-      { label: "Tier discounts", href: "/" },
-      { label: "CIP-68 NFT", href: "/" },
+      { label: "Tier discounts", href: "/#how-it-works" },
+      { label: "CIP-68 NFT", href: "/#membership" },
       { label: "Batch Collect", href: "/provider" },
     ],
   },

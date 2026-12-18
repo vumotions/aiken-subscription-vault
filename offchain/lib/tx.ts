@@ -45,7 +45,7 @@ async function getParsedUtxos(wallet: VaultWallet): Promise<UTxO[]> {
   return (await wallet.getUtxos()) as UTxO[];
 }
 
-import { newTxBuilder } from "./provider";
+import { newTxBuilder, newTxBuilderNoEval } from "./provider";
 import {
   POLICY_ID,
   PLUTUS_SCRIPT,
@@ -310,6 +310,12 @@ export async function cancel(
 
 // --- Batch Collect (Withdraw-Zero) -----------------------------------------
 
+// Budgets for Batch Collect's redeemers, sized with headroom over what the
+// confirmed 3-vault batch actually used on Preprod (spend ≈ 60k mem / 25M
+// steps each, withdraw ≈ 870k mem / 306M steps).
+const BATCH_SPEND_UNITS = { mem: 1_000_000, steps: 400_000_000 };
+const BATCH_WITHDRAW_UNITS = { mem: 1_500_000, steps: 600_000_000 };
+
 export async function batchCollect(
   wallet: VaultWallet,
   vaultUtxos: UTxO[],
@@ -320,7 +326,7 @@ export async function batchCollect(
   const utxos = await getParsedUtxos(wallet);
   const { ms: nowMs, slot } = await nowAligned();
 
-  const tx = newTxBuilder();
+  const tx = newTxBuilderNoEval();
 
   // Spend every vault with the batch redeemer; the withdraw validator checks all.
   let totalFee = 0;
@@ -341,7 +347,7 @@ export async function batchCollect(
       .txIn(u.input.txHash, u.input.outputIndex, u.output.amount, u.output.address)
       .txInScript(SCRIPT_CBOR)
       .txInInlineDatumPresent()
-      .txInRedeemerValue(rChargeViaBatch())
+      .txInRedeemerValue(rChargeViaBatch(), "Mesh", BATCH_SPEND_UNITS)
       .txOut(VAULT_ADDRESS, [
         lovelace(lovelaceOf(u) - fee),
         { unit: refUnit(vault.tokenBody), quantity: "1" },
@@ -354,7 +360,7 @@ export async function batchCollect(
     .withdrawalPlutusScriptV3()
     .withdrawal(REWARD_ADDRESS, "0")
     .withdrawalScript(SCRIPT_CBOR)
-    .withdrawalRedeemerValue(rCollect())
+    .withdrawalRedeemerValue(rCollect(), "Mesh", BATCH_WITHDRAW_UNITS)
     // Total fees to the provider.
     .txOut(enterpriseAddress(providerVkh), [lovelace(totalFee)])
     .requiredSignerHash(providerVkh)

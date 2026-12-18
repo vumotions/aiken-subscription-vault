@@ -178,7 +178,7 @@ export function MembershipBento({
     <div className="mb">
       <div className="mb-head">
         <div>
-          <span className="lx-pill lx-pill--neutral">Your membership</span>
+          <span className="mb-eyebrow">Your membership</span>
           <h2 className="mb-title">One vault. Every cycle paid on-chain.</h2>
         </div>
         <p className="mb-head__note">

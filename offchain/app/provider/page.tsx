@@ -8,6 +8,7 @@ import { feeFor, tierOf } from "@/lib/constants";
 import { useVaults, type Vault } from "@/lib/use-vaults";
 import { charge, batchCollect } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
+import { openWalletPicker } from "@/components/wallet-connect";
 
 const ada = (l: number) => (l / 1_000_000).toFixed(2);
 
@@ -21,7 +22,7 @@ function statusOf(v: Vault, now: number): { label: string; tone: string } {
 export default function ProviderPage() {
   const { wallet, connected } = useWallet();
   const { vaults, loading, error, refetch } = useVaults();
-  const { run, node, pending } = useTxRunner();
+  const { run, notify, node, pending } = useTxRunner();
   const now = Date.now();
 
   const due = vaults.filter(
@@ -29,7 +30,7 @@ export default function ProviderPage() {
   );
 
   const onCharge = (v: Vault) => {
-    if (!connected) return;
+    if (!connected) return openWalletPicker();
     run(async () => {
       const hash = await charge(wallet, v.utxo);
       refetch();
@@ -38,7 +39,8 @@ export default function ProviderPage() {
   };
 
   const onBatch = () => {
-    if (!connected || due.length === 0) return;
+    if (!connected) return openWalletPicker();
+    if (due.length === 0) return notify("Batch Collect", "No funded vault is due yet.");
     run(async () => {
       const hash = await batchCollect(wallet, due.map((d) => d.utxo));
       refetch();
