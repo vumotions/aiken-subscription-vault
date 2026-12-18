@@ -138,6 +138,8 @@ export function friendlyError(e: unknown, walletName?: string): string {
   if (code === "-2") return `${w} couldn't respond — unlock it and try again.`;
   if (code === "-4") return `The ${w} account changed — reconnect.`;
   if (code === "-1") return `${w} rejected the request.`;
+  if (/less than the \d+ it needs|min.?utxo|minimum ada/.test(m))
+    return "A vault would drop below Cardano's 2 ₳ minimum — it needs a top-up first.";
   if (/insufficient|not enough|utxo balance/.test(m)) return "Not enough test ADA — top up from the Preprod faucet.";
   if (/mainnet|networkid|wrong network/.test(m)) return `${w} is on the wrong network — switch to Preprod.`;
   if (/deadline not reached|outsidevalidity/.test(m)) return "Too early — this vault isn't due yet.";

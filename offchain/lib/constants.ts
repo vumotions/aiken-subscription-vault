@@ -31,5 +31,15 @@ export function feeFor(paidCycles: number): number {
   }
 }
 
+/** The validator removes exactly the fee, and the continuing vault output
+ *  (Reference NFT + inline datum) must still clear Cardano's min-UTxO —
+ *  ~1.57 ADA for this output; 2 ADA keeps a margin. */
+export const VAULT_MIN_LOVELACE = 2_000_000;
+
+/** Can the next cycle actually be collected from this balance? */
+export function canCollect(balanceLovelace: number, paidCycles: number): boolean {
+  return balanceLovelace - feeFor(paidCycles + 1) >= VAULT_MIN_LOVELACE;
+}
+
 export const refAssetName = (body: string) => CIP68_REF_LABEL + body;
 export const userAssetName = (body: string) => CIP68_USER_LABEL + body;

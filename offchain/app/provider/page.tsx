@@ -6,7 +6,7 @@ import { deserializeAddress } from "@meshsdk/core";
 import { VaultHeader } from "@/shared/ui/site-chrome/vault-header";
 import { LxButton } from "@/shared/ui/lx-button";
 import { searchEntries } from "@/lib/search-entries";
-import { CYCLE_INTERVAL_MS, feeFor, tierOf } from "@/lib/constants";
+import { CYCLE_INTERVAL_MS, feeFor, tierOf, canCollect, VAULT_MIN_LOVELACE } from "@/lib/constants";
 import { useVaults, type Vault } from "@/lib/use-vaults";
 import { charge, batchCollect } from "@/lib/tx";
 import { useTxRunner } from "@/components/tx-status";
@@ -20,7 +20,7 @@ type Status = "due" | "low" | "scheduled";
 
 function statusOf(v: Vault, now: number): Status {
   if (v.nextChargeMs > now) return "scheduled";
-  return v.balanceLovelace >= feeFor(v.paidCycles + 1) ? "due" : "low";
+  return canCollect(v.balanceLovelace, v.paidCycles) ? "due" : "low";
 }
 
 function clock(ms: number): string {
@@ -165,6 +165,11 @@ export default function ProviderPage() {
   const onCharge = (v: Vault) => {
     if (v.nextChargeMs > Date.now())
       return notify("Charge", `#${String(v.memberNumber).padStart(4, "0")} isn't due for another ${clock(v.nextChargeMs - Date.now())}.`);
+    if (!canCollect(v.balanceLovelace, v.paidCycles))
+      return notify(
+        "Charge",
+        `#${String(v.memberNumber).padStart(4, "0")} can't cover the ${ada(feeFor(v.paidCycles + 1))} ₳ fee and keep ${ada(VAULT_MIN_LOVELACE)} ₳ in the vault — the member needs to top up.`,
+      );
     if (!connected) return openWalletPicker();
     if (vkh && v.datum.provider !== vkh)
       return notify("Charge", "only this vault's provider can charge it — connect the provider wallet.");

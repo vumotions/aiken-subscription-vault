@@ -7,6 +7,8 @@ import {
   CIP68_USER_LABEL,
   feeFor,
   tierOf,
+  canCollect,
+  VAULT_MIN_LOVELACE,
   type Tier,
 } from "@/lib/constants";
 import { POLICY_ID } from "@/lib/blueprint";
@@ -172,6 +174,7 @@ export function MembershipBento({
   const now = useNow();
   const tier = tierOf(data.paidCycles);
   const nextFee = feeFor(data.paidCycles + 1);
+  const funded = canCollect(data.balanceLovelace, data.paidCycles);
 
   const remaining = now === null ? CYCLE_INTERVAL_MS : Math.max(0, data.nextChargeMs - now);
   const due = now !== null && remaining <= 0;
@@ -201,8 +204,12 @@ export function MembershipBento({
       <div className="mb-grid">
         <Card
           icon={IconGauge}
-          title={loading ? "Reading your vault…" : due ? "This cycle is due" : "Next pull, on schedule"}
-          text="The provider can only charge once the deadline passes — exactly one cycle, never more, however late."
+          title={loading ? "Reading your vault…" : !funded ? "Top up to stay active" : due ? "This cycle is due" : "Next pull, on schedule"}
+          text={
+            !loading && !funded
+              ? `The next ${ada(nextFee)} ₳ fee would leave less than Cardano's ${ada(VAULT_MIN_LOVELACE)} ₳ minimum in the vault. Top up and the provider can collect again.`
+              : "The provider can only charge once the deadline passes — exactly one cycle, never more, however late."
+          }
         >
           <div className="mb-pull">
             <div className="mb-rings">

@@ -111,6 +111,12 @@ export function WalletConnect() {
     return () => clearTimeout(t);
   }, []);
 
+  // Once the session is live the snapshot has done its job; dropping it means
+  // a later disconnect goes straight to the connect button, not "restoring".
+  useEffect(() => {
+    if (connected) setSnap(null);
+  }, [connected]);
+
   const view = connected || snap ? "account" : snap === undefined ? "idle" : "connect";
 
   return (
