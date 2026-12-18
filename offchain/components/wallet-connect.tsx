@@ -108,7 +108,7 @@ export function WalletConnect() {
         data-pending={connecting ? "true" : "false"}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="lx-btn__label">{connecting ? "Connecting…" : "Connect wallet"}</span>
+        <span className="lx-btn__label">{connecting ? "Approve in wallet…" : "Connect wallet"}</span>
       </button>
 
       {open && !connecting ? (
@@ -318,6 +318,7 @@ export function WalletModal() {
     return { ...k, found, art: found?.icon ?? k.icon };
   }).sort((a, b) => Number(Boolean(b.found)) - Number(Boolean(a.found)));
   const detected = tiles.filter((t) => t.found).length;
+  const tryingLabel = KNOWN_WALLETS.find((k) => k.key === lastTriedWallet)?.label ?? "your wallet";
 
   return (
     <div className="wm" role="dialog" aria-modal="true" aria-labelledby="wm-title" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
@@ -363,9 +364,17 @@ export function WalletModal() {
 
         <div className="wm__body">
           <span className="mb-eyebrow mb-eyebrow--sm">Cardano · Preprod · CIP-30</span>
-          <h2 id="wm-title" className="wm__title">{connecting ? "Connecting…" : "Connect your wallet"}</h2>
+          <h2 id="wm-title" className="wm__title">{connecting ? `Approve in ${tryingLabel}` : "Connect your wallet"}</h2>
           <p className="wm__desc">
-            Your wallet signs every transaction — the vault never holds your keys. Make sure it&apos;s set to <strong>Preprod</strong>.
+            {connecting ? (
+              <>
+                {tryingLabel} opened a request — find its window and choose <strong>Authorize</strong>. Nothing connects until you do.
+              </>
+            ) : (
+              <>
+                Your wallet signs every transaction — the vault never holds your keys. Make sure it&apos;s set to <strong>Preprod</strong>.
+              </>
+            )}
           </p>
 
           <ul className="wm__grid">
